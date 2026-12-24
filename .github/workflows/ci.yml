@@ -18,6 +18,10 @@ jobs:
         with:
           node-version: 24
           cache: pnpm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python3 -m pip install --quiet pillow
       - run: pnpm install --frozen-lockfile
       - run: pnpm typecheck
       - run: pnpm lint
