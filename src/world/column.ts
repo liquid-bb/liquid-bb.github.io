@@ -10,6 +10,7 @@
  * step insets, the capital / angel-pedestal / figure allocation, the two tuning colours.
  */
 import type { SourceKey } from '../content/facade-spec';
+import { STONE } from '../content/look';
 
 export type Rgb = readonly [number, number, number];
 
@@ -186,10 +187,10 @@ export const COLUMN_Y = {
   crossTop: COLUMN_TOTAL_HEIGHT_M,
 } as const;
 
-/** TUNING TARGET (linear): pink rapakivi granite — plinth, pedestal, shaft. */
-export const GRANITE_RAPAKIVI_LINEAR: Rgb = [0.3, 0.15, 0.12];
-/** TUNING TARGET (linear): patinated bronze — panels, capital, angel pedestal, figure, cross. */
-export const BRONZE_PATINA_LINEAR: Rgb = [0.09, 0.11, 0.09];
+/** Cold red-grey rapakivi granite — plinth, pedestal, shaft. */
+export const GRANITE_RAPAKIVI_LINEAR: Rgb = STONE.column.granite;
+/** Patinated bronze — panels, capital, angel pedestal, figure, cross. */
+export const BRONZE_PATINA_LINEAR: Rgb = STONE.column.bronze;
 
 /** The rail's floor clearance to the axis (the built rail clears 14.57449 m). */
 export const COLUMN_RAIL_CLEARANCE_M = 12;

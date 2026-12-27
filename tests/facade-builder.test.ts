@@ -10,6 +10,7 @@ import {
   countTriangles,
   FACADE_COLORS,
   type FacadeBuild,
+  FROST_HEX,
   getPartGeometry,
   PATINA_HEX,
   surroundOpening,
@@ -33,8 +34,9 @@ const build = buildOk();
 describe('facade builder', () => {
   it('pins the roof anchors and unchanged wall export without booting main', () => {
     expect(PARAPET_BASE_Y).toBe(22);
-    expect(PATINA_HEX).toBe(0x4b5753);
-    expect(WALL_TONE_HEX).toBe(0x6a917d);
+    expect(PATINA_HEX).toBe(0x34453f);
+    expect(WALL_TONE_HEX).toBe(0x3d4a45);
+    expect(FROST_HEX).toBe(0xb9c4c8);
     const source = readFileSync(new URL('../src/main.ts', import.meta.url), 'utf8');
     const declaration = source.match(/export const WP_ROOF = \{([^}]+)\}/)?.[1];
     expect(declaration).toBeDefined();
@@ -328,11 +330,11 @@ describe('facade builder', () => {
   });
 
   it('exposes the stylized palette constants', () => {
-    expect(FACADE_COLORS.dressings).toBe(0xf2f0e8);
-    expect(FACADE_COLORS.recess).toBe(0x23262b);
-    expect(FACADE_COLORS.gold).toBe(0xc9a227);
-    expect(FACADE_COLORS.paleStone).toBe(0xded9cc);
-    expect(FACADE_COLORS.patina).toBe(0x4b5753);
+    expect(FACADE_COLORS.dressings).toBe(0x8f8b80);
+    expect(FACADE_COLORS.recess).toBe(0x1a1d22);
+    expect(FACADE_COLORS.gold).toBe(0x6f6444);
+    expect(FACADE_COLORS.paleStone).toBe(0x7d786c);
+    expect(FACADE_COLORS.patina).toBe(0x34453f);
   });
 
   it('counts a box as 12 triangles', () => {

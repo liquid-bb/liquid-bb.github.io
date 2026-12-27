@@ -48,10 +48,10 @@ export const NIGHT_FILL_TINT: Rgb3 = [0.92, 0.98, 1.1];
 /** The ground side's share of the sky-side lift (the v2 ruling R2): the up-facing planes take
  * the full lift, a vertical wall 0.75, a soffit 0.5; the warm bounce input is never √-lifted. */
 export const MESOPIC_GROUND_SHARE = 0.5;
-/** The mesopic lift: L′ = A·√Y (per LUMA) — the sq-night-tune re-tune ladder 2.0/3.0/4.0,
- * picked by the B1 battery against the wall band (sRGB 40–48); the authored 2.0/2.5/3.0
- * lifted the night fill ×15–23. */
-export const MESOPIC_A = 3.0;
+/** The mesopic lift: L′ = A·√Y (per LUMA). The sq-night-tune ladder picked 3.0 against the
+ * old fill; STUZHA F1 (3b-night) sets 0.45 so the night fill meets the light document's
+ * E_v target while leaving white night without an add. */
+export const MESOPIC_A = 0.45;
 /** The stars' laws (the tail — cut first if the reservation or the t0 frame breaks). */
 export const STAR_PEAK = 0.6;
 export const STAR_SIGMA_PX = 1.0;

@@ -78,10 +78,10 @@ describe('the review FIX 1: the slot never writes the moon where the sun must st
   it('the daylight restore carries the warm day colour (the arithmetic the goldens pin)', () => {
     const sample = sampleSky(at('2026-06-21T12:00:00Z')); // the sun 47.97° up: full day
     const solar = solarLightValues(sample, 1, SUN_DISTANCE);
-    expect(solar.intensity).toBeCloseTo(6, 9); // DAYLIGHT_SUN_INTENSITY_MAX 6 · S(4.797) = 6
+    expect(solar.intensity).toBeCloseTo(0.7, 9); // DAYLIGHT_SUN_INTENSITY_MAX 0.7 · S(4.797) = 0.7
     expect(solar.shadowIntensity).toBe(1); // min(1, 4·1)·1
-    // The warm lerp at h ≥ 25° is SUN_WARM exactly (the low-sun mix is 1 → pure SUN_COLOR).
-    const warmReference: readonly number[] = [1, 0.92, 0.78];
+    // The warm lerp at h ≥ 25° is SUN_COLOR exactly (the low-sun mix is 1).
+    const warmReference: readonly number[] = [0.93, 0.97, 1.0];
     expect(solar.colorRgb.every((c, i) => Math.abs(c - (warmReference[i] ?? 0)) < 1e-9)).toBe(true);
   });
 
@@ -101,11 +101,10 @@ describe('the review FIX 1: the slot never writes the moon where the sun must st
 });
 
 describe('the review FIX 5: the add inputs are the incident channels (L × intensity)', () => {
-  it('the combined fill at h −2° is the lift of the INCIDENT fill (intensity ≈1.08)', () => {
+  it('the combined fill at h −2° is the lift of the INCIDENT fill (intensity 3.14)', () => {
     const day = lightmapWeights(-2).day;
     const intensity = fillIntensity(day);
-    expect(intensity).toBeGreaterThan(1.05);
-    expect(intensity).toBeLessThan(1.12); // the finding's ≈1.08
+    expect(intensity).toBe(3.14);
     const dusk = duskWeight(-2);
     expect(dusk).toBeCloseTo(0.2098765432, 6); // S(2/6): the civil ramp is partial at −2°
     const base: [number, number, number] = [0.1, 0.12, 0.15];
@@ -124,7 +123,13 @@ describe('the review FIX 5: the add inputs are the incident channels (L × inten
       solar,
       exposure: 1,
       lightmaps: lightmapWeights(-2),
-      atmosphere: { zenithRgb: [0, 0, 0], horizonRgb: [0, 0, 0], glowStrength: 0, sunIntensity: 0 },
+      atmosphere: {
+        zenithRgb: [0, 0, 0],
+        horizonRgb: [0, 0, 0],
+        glowRgb: [0, 0, 0],
+        glowStrength: 0,
+        sunIntensity: 0,
+      },
       sunDirection: [0, 1, 0],
       horizonSunDirection: [0, 0, -1],
       lunar,
@@ -150,9 +155,9 @@ describe('the review FIX 5: the add inputs are the incident channels (L × inten
     }
   });
 
-  it('the pure blend row: at h −8° the combined incident is exactly the lift (wDusk 1)', () => {
-    const intensity = fillIntensity(lightmapWeights(-8).day); // day = 0 at −8 → intensity 1
-    expect(intensity).toBe(1);
+  it('the pure blend row: at h −8° the combined incident is max(incident, lift) (wDusk 1)', () => {
+    const intensity = fillIntensity(lightmapWeights(-8).day); // one gain at every hour
+    expect(intensity).toBe(3.14);
     const base: [number, number, number] = [0.1, 0.12, 0.15];
     const hemi = new THREE.HemisphereLight(
       new THREE.Color(base[0], base[1], base[2]),
@@ -169,7 +174,13 @@ describe('the review FIX 5: the add inputs are the incident channels (L × inten
       solar,
       exposure: 1,
       lightmaps: lightmapWeights(-8),
-      atmosphere: { zenithRgb: [0, 0, 0], horizonRgb: [0, 0, 0], glowStrength: 0, sunIntensity: 0 },
+      atmosphere: {
+        zenithRgb: [0, 0, 0],
+        horizonRgb: [0, 0, 0],
+        glowRgb: [0, 0, 0],
+        glowStrength: 0,
+        sunIntensity: 0,
+      },
       sunDirection: [0, 1, 0],
       horizonSunDirection: [0, 0, -1],
       lunar,

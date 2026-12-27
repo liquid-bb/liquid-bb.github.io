@@ -132,7 +132,7 @@ function censusNodes(json, bin) {
             continue;
           }
           const colour = colours.read(vertex);
-          const tone = [0.055, 0.065, 0.062];
+          const tone = [0.032, 0.038, 0.04];
           if (
             tone.some(
               (value, axis) =>

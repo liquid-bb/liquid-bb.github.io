@@ -171,6 +171,7 @@ function paneMaterial(level: PaneLevel): MeshStandardMaterial {
     metalness: 0,
   });
   material.name = `night-pane-${level}`;
+  material.fog = level === 'dark';
   // sq-arch-day B4: the day tint rides the shared program — one patch, one cache key, the
   // three levels' differences stay uniforms (emissive colour/intensity, the albedo write).
   material.onBeforeCompile = (shader) => {

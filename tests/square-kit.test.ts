@@ -85,6 +85,11 @@ describe('1 · DEC-045 constants and bind names', () => {
       expect(kit.isKitBindKey(key)).toBe(false);
     }
   });
+  it('binds the HQ dim and bright pane slots to the dark pane material (card 7b)', () => {
+    const main = readFileSync('src/main.ts', 'utf8');
+    expect(main).toContain("'dim-pane': nightLattice.materials.dark");
+    expect(main).toContain("'bright-pane': nightLattice.materials.dark");
+  });
   it('pins the HQ pane re-slot law: the generated lit map over the palace hash space', () => {
     expect(kit.HQ_PANE_ROWS).toBe(4);
     expect(kit.HQ_PANE_COUNT).toBe(124);
@@ -104,7 +109,7 @@ describe('1 · DEC-045 constants and bind names', () => {
     expect(table[table.length - 1]).toBe(kit.HQ_PANE_LEVEL_CODES[levelOf(kit.hqPaneKey(30, 3))]);
   });
   it('pins the surround, depth stack, lip, tone and junction laws', () => {
-    expect(kit.HQ_TONE_HEX).toBe(0xc0bc6d);
+    expect(kit.HQ_TONE_HEX).toBe(0x524f43);
     expect(kit.HQ_WINDOW_WIDTH_M).toBe(2.2);
     expect(kit.HQ_SURROUND).toEqual({ sideM: 0.3, headM: 0.3, sillM: 0.3 });
     expect(kit.HQ_SURROUND_WIDTH_M).toBeCloseTo(2.8, 12);
@@ -148,7 +153,7 @@ describe('1 · DEC-045 constants and bind names', () => {
       hipRunM: 11.7,
       zEave: [100, 300],
     });
-    expect(kit.HQ_ROOF_TONE).toEqual([0.055, 0.065, 0.062]);
+    expect(kit.HQ_ROOF_TONE).toEqual([0.032, 0.038, 0.04]);
     expect(kit.HQ_ROOF.eaveX[0]).toBe(kit.HQ_SNOW_LIP.max[0]);
     expect(kit.HQ_ROOF.eaveY).toBe(kit.HQ_SNOW_LIP.max[1]);
     expect(kit.HQ_ROOF.ridgeY).toBeGreaterThan(kit.HQ_ROOF.eaveY);
@@ -172,7 +177,7 @@ describe('1 · DEC-045 constants and bind names', () => {
     expect(kit.HQ_REVEAL).toEqual({ headM: 0.25, sideM: 0.18 });
     expect(kit.HQ_REVEAL.headM).toBeLessThan(kit.HQ_SURROUND.headM);
     expect(kit.HQ_REVEAL.sideM).toBeLessThan(kit.HQ_SURROUND.sideM);
-    expect(kit.HQ_REVEAL_TONE).toEqual([0.04, 0.036, 0.03]);
+    expect(kit.HQ_REVEAL_TONE).toEqual([0.014, 0.015, 0.017]);
     expect(kit.HQ_ENTRANCE).toEqual({
       centresZ: [167.7419, 172.2581],
       widthM: 1.6,
@@ -596,6 +601,65 @@ describe('6 · the committed kit (G2/G3/G7 — batch M2)', () => {
   it('the committed payload sits inside the KIT allowance', () => {
     expect(glb.length).toBeGreaterThan(0);
     expect(glb.length).toBeLessThanOrEqual(kit.SQUARE_KIT_ALLOW.payloadB);
+  });
+  it('the GLB COLOR_0 carries the new roof and reveal tones within encoding precision (5c-asset)', () => {
+    const jsonLen = glb.readUInt32LE(12);
+    const json = JSON.parse(glb.subarray(20, 20 + jsonLen).toString('utf8')) as {
+      meshes: Array<{
+        name: string;
+        primitives: Array<{ material: number; attributes: Record<string, number> }>;
+      }>;
+      materials: Array<{ name: string }>;
+      accessors: Array<{
+        componentType: number;
+        type: string;
+        count: number;
+        bufferView: number;
+        byteOffset?: number;
+      }>;
+      bufferViews: Array<{ byteOffset?: number; byteLength: number }>;
+    };
+    const binStart = 20 + jsonLen + 8;
+    const readColors = (
+      meshName: string,
+      materialName: string,
+    ): Array<[number, number, number]> => {
+      const mesh = json.meshes.find((m) => m.name === meshName);
+      if (!mesh) throw new Error(`missing mesh ${meshName}`);
+      const prim = mesh.primitives.find((p) => json.materials[p.material]?.name === materialName);
+      if (!prim) throw new Error(`missing primitive ${meshName}/${materialName}`);
+      const accessorIndex = prim.attributes.COLOR_0;
+      if (accessorIndex === undefined) throw new Error('missing COLOR_0');
+      const accessor = json.accessors[accessorIndex];
+      if (
+        accessor?.componentType !== 5126 ||
+        accessor.type !== 'VEC3' ||
+        accessor.bufferView === undefined
+      ) {
+        throw new Error('unexpected COLOR_0 encoding');
+      }
+      const view = json.bufferViews[accessor.bufferView];
+      const start = binStart + (view?.byteOffset ?? 0) + (accessor.byteOffset ?? 0);
+      const out: Array<[number, number, number]> = [];
+      for (let i = 0; i < accessor.count; i += 1) {
+        const offset = start + i * 12;
+        out.push([
+          glb.readFloatLE(offset),
+          glb.readFloatLE(offset + 4),
+          glb.readFloatLE(offset + 8),
+        ]);
+      }
+      return out;
+    };
+    const dressing = readColors('el:hq-east', 'dressing');
+    const hasTone = (tone: readonly number[]): boolean =>
+      dressing.some((colour) =>
+        tone.every((value, axis) => Math.abs((colour[axis] ?? 0) - value) <= 1 / 255 + 1e-9),
+      );
+    expect(hasTone(kit.HQ_ROOF_TONE)).toBe(true);
+    expect(hasTone(kit.HQ_REVEAL_TONE)).toBe(true);
+    expect(hasTone([0.055, 0.065, 0.062])).toBe(false);
+    expect(hasTone([0.04, 0.036, 0.03])).toBe(false);
   });
   it('the manifest budget row equals the kit law', () => {
     expect(manifest).toHaveProperty('budget', { ...kit.SQUARE_KIT_BUDGET });

@@ -2,7 +2,13 @@
 // no current-clock dependency. The four dated solar fixtures are the only
 // dated references; everything else follows the contract's property checks.
 import { describe, expect, it } from 'vitest';
-import { DETERMINISTIC_SEED, TIME } from '../src/content/sky-time';
+import { SKY } from '../src/content/look';
+import {
+  DAYLIGHT_SUN_INTENSITY_MAX,
+  DETERMINISTIC_SEED,
+  PALETTE,
+  TIME,
+} from '../src/content/sky-time';
 import { atmosphereForElevation, sampleSky } from '../src/sky/appearance';
 import { advanceArrival, initialArrival, presentationForArrival } from '../src/sky/arrival';
 import { exposureForElevation } from '../src/sky/exposure';
@@ -133,15 +139,15 @@ describe('solar position', () => {
 describe('exposure', () => {
   it('plateaus exactly at its endpoints', () => {
     expect(exposureForElevation(-6.6)).toBe(0.55);
-    expect(exposureForElevation(15)).toBe(1);
+    expect(exposureForElevation(15)).toBe(0.8);
     expect(exposureForElevation(-90)).toBe(0.55);
-    expect(exposureForElevation(90)).toBe(1);
+    expect(exposureForElevation(90)).toBe(0.8);
   });
 
   it('is continuous at its joins', () => {
     expect(exposureForElevation(-6.6 - 1e-9)).toBeCloseTo(0.55, 8);
     expect(exposureForElevation(-6.6 + 1e-9)).toBeCloseTo(0.55, 8);
-    expect(exposureForElevation(15 - 1e-9)).toBeCloseTo(1, 8);
+    expect(exposureForElevation(15 - 1e-9)).toBeCloseTo(0.8, 8);
   });
 
   it('is monotone with elevation and bounded', () => {
@@ -150,7 +156,7 @@ describe('exposure', () => {
       const value = exposureForElevation(h);
       expect(value).toBeGreaterThanOrEqual(previous);
       expect(value).toBeGreaterThanOrEqual(0.55);
-      expect(value).toBeLessThanOrEqual(1);
+      expect(value).toBeLessThanOrEqual(0.8);
       previous = value;
     }
   });
@@ -213,18 +219,25 @@ describe('lightmap weights', () => {
 describe('appearance', () => {
   it('is exactly the night palette deep below the horizon', () => {
     const atmosphere = atmosphereForElevation(-20);
-    expect(atmosphere.zenithRgb).toEqual([0.0015, 0.003, 0.01]);
-    expect(atmosphere.horizonRgb).toEqual([0.003, 0.006, 0.02]);
+    for (let c = 0; c < 3; c += 1) {
+      expect(atmosphere.zenithRgb[c]).toBeCloseTo(PALETTE.night[c] ?? 0, 12);
+      expect(atmosphere.horizonRgb[c]).toBeCloseTo(
+        SKY.nightHorizonFactor * (PALETTE.night[c] ?? 0),
+        12,
+      );
+    }
     expect(atmosphere.glowStrength).toBe(0);
     expect(atmosphere.sunIntensity).toBe(0);
   });
 
-  it('is exactly the day palette above the ramp (sq-arch-day: the B2 zenith, the B1 peak)', () => {
+  it('is exactly the day palette above the ramp', () => {
     const atmosphere = atmosphereForElevation(20);
-    expect(atmosphere.zenithRgb).toEqual([0.08, 0.2, 0.5]);
-    expect(atmosphere.horizonRgb).toEqual([0.58, 0.7, 0.8]);
+    for (let c = 0; c < 3; c += 1) {
+      expect(atmosphere.zenithRgb[c]).toBeCloseTo(PALETTE.dayZenith[c] ?? 0, 12);
+      expect(atmosphere.horizonRgb[c]).toBeCloseTo(PALETTE.dayHorizon[c] ?? 0, 12);
+    }
     expect(atmosphere.glowStrength).toBe(0);
-    expect(atmosphere.sunIntensity).toBe(6);
+    expect(atmosphere.sunIntensity).toBe(DAYLIGHT_SUN_INTENSITY_MAX);
   });
 
   it('is finite, non-negative and continuous through the twilight band', () => {

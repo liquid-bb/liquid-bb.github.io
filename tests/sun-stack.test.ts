@@ -7,9 +7,10 @@
  */
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { AIR } from '../src/content/look';
 import { DAYLIGHT_SUN_INTENSITY_MAX, PALETTE, SUN_COLOR } from '../src/content/sky-time';
 import { TIERS } from '../src/engine/tier';
-import { sampleSky } from '../src/sky/appearance';
+import { SUN_LOW_RGB, sampleSky } from '../src/sky/appearance';
 import {
   FILL_DAY_GAIN,
   FILL_GROUND_HALF_ASPHALT,
@@ -20,16 +21,12 @@ import {
   fillSkyColor,
   fillZenithWeight,
   groundHalfAlbedo,
+  snowGroundNight,
 } from '../src/sky/fill';
-import { sunLightIntensity } from '../src/sky/lightmap-weights';
+import { lightmapWeights, sunLightIntensity } from '../src/sky/lightmap-weights';
 import { SUN_SHADOW_FIT } from '../src/world/column';
-import { snowBounceGround } from '../src/world/ground-snow';
 import { WINDOW_WARM_LINEAR, warmGround } from '../src/world/night-facade';
 import { snowSkyGain, snowWeight } from '../src/world/snow-season';
-
-const REC709 = [0.2126, 0.7152, 0.0722] as const;
-const lum = (c: readonly [number, number, number]): number =>
-  REC709[0] * c[0] + REC709[1] * c[1] + REC709[2] * c[2];
 
 describe('B1a — the renderer shadow enable (the main.ts law scan)', () => {
   const main = readFileSync('src/main.ts', 'utf8');
@@ -109,22 +106,28 @@ describe('B1a — the renderer shadow enable (the main.ts law scan)', () => {
 });
 
 describe('B1b — the sun level and temperature', () => {
-  it('doubles the day peak to 6 with the SAME h-curve shape', () => {
-    expect(DAYLIGHT_SUN_INTENSITY_MAX).toBe(6);
+  it('sets the day peak to 0.7 with the SAME h-curve shape', () => {
+    expect(DAYLIGHT_SUN_INTENSITY_MAX).toBe(0.7);
     // The shape law is smootherstep(h/10) × the peak — pinned at the curve's own stations.
     expect(sunLightIntensity(0)).toBe(0);
-    expect(sunLightIntensity(5)).toBeCloseTo(6 * 0.5, 9); // smootherstep(0.5) = 0.5
-    expect(sunLightIntensity(10)).toBeCloseTo(6, 9);
+    expect(sunLightIntensity(5)).toBeCloseTo(0.7 * 0.5, 9); // smootherstep(0.5) = 0.5
+    expect(sunLightIntensity(10)).toBeCloseTo(0.7, 9);
     const juneNoon = sampleSky(Date.UTC(2026, 5, 21, 12));
     expect(juneNoon.lightmaps.day).toBe(1); // E(h) saturates at june noon
-    expect(sunLightIntensity(juneNoon.solar.elevationDeg)).toBeCloseTo(6.0, 1);
+    expect(sunLightIntensity(juneNoon.solar.elevationDeg)).toBeCloseTo(0.7, 2);
   });
 
-  it('is the warm linear [1, 0.92, 0.78] (≈ 4600 K), day-lerped from the white legacy sun', () => {
-    expect(SUN_COLOR[0]).toBe(1);
-    expect(SUN_COLOR[1]).toBeCloseTo(0.92, 12);
-    expect(SUN_COLOR[2]).toBeCloseTo(0.78, 12);
+  it('is the cool linear [0.93, 0.97, 1.0], day-lerped from the white legacy sun', () => {
+    expect(SUN_COLOR[0]).toBeCloseTo(0.93, 12);
+    expect(SUN_COLOR[1]).toBeCloseTo(0.97, 12);
+    expect(SUN_COLOR[2]).toBe(1);
     expect(mainContainsSunColor()).toBe(true);
+  });
+
+  it('both sun colours keep R/B ≤ 1.05 (law 2: no warm daylight)', () => {
+    expect(SUN_COLOR[0] / SUN_COLOR[2]).toBeLessThanOrEqual(1.05);
+    expect(SUN_LOW_RGB[0] / SUN_LOW_RGB[2]).toBeLessThanOrEqual(1.05);
+    expect(SUN_LOW_RGB).toEqual([0.94, 0.92, 0.9]);
   });
 
   function mainContainsSunColor(): boolean {
@@ -148,10 +151,11 @@ describe('B1b — the fill (weights, intensity, ground class)', () => {
     expect(fillZenithWeight(1)).toBeCloseTo(0.6, 12);
   });
 
-  it('intensity: night 1.00, june-noon 4.5 (FILL_DAY_GAIN 4.5)', () => {
-    expect(fillIntensity(0)).toBe(1);
-    expect(fillIntensity(1)).toBe(4.5);
-    expect(FILL_DAY_GAIN).toBe(4.5);
+  it('intensity: one gain 3.14 at every hour (FILL_DAY_GAIN 3.14)', () => {
+    expect(fillIntensity(0)).toBe(3.14);
+    expect(fillIntensity(0.5)).toBe(3.14);
+    expect(fillIntensity(1)).toBe(3.14);
+    expect(FILL_DAY_GAIN).toBe(3.14);
   });
 
   it('the night fill colour is the baseline law bit-exactly (0.25·z + 0.75·h)', () => {
@@ -172,15 +176,18 @@ describe('B1b — the fill (weights, intensity, ground class)', () => {
 
   it("the day fill is the un-K'd 0.60/0.40 blend of the §7 palette", () => {
     const fill = fillSkyColor(PALETTE.dayZenith, PALETTE.dayHorizon, 1);
-    expect(fill[0]).toBeCloseTo(0.6 * 0.08 + 0.4 * 0.58, 12); // 0.28
-    expect(fill[1]).toBeCloseTo(0.6 * 0.2 + 0.4 * 0.7, 12); // 0.40
-    expect(fill[2]).toBeCloseTo(0.6 * 0.5 + 0.4 * 0.8, 12); // 0.62
+    for (let c = 0; c < 3; c += 1) {
+      expect(fill[c]).toBeCloseTo(
+        0.6 * (PALETTE.dayZenith[c] ?? 0) + 0.4 * (PALETTE.dayHorizon[c] ?? 0),
+        12,
+      );
+    }
   });
 
   it('the winter K never touches the fill (it rides the dome and the pane only)', () => {
-    // At dec-noon wSnow = 1, wNight = 0 → K = 1.5 — and the fill law has no K input: the
-    // fill equals the inline un-K'd restatement bit-exactly, while a K'd fill would not.
-    expect(snowSkyGain(1, 0)).toBe(1.5);
+    // Snow is permanent and K = 1 year-round — the fill law still has no K input: the
+    // fill equals the inline un-K'd restatement bit-exactly.
+    expect(snowSkyGain(1, 0)).toBe(1);
     const decNoon = sampleSky(Date.UTC(2026, 11, 21, 10));
     const z = decNoon.atmosphere.zenithRgb;
     const h = decNoon.atmosphere.horizonRgb;
@@ -195,7 +202,6 @@ describe('B1b — the fill (weights, intensity, ground class)', () => {
     expect(fill[0]).toBe(inline[0]);
     expect(fill[1]).toBe(inline[1]);
     expect(fill[2]).toBe(inline[2]);
-    expect(snowSkyGain(1, 0)).not.toBe(1); // the K lives on the dome lookup (B2) instead
   });
 
   it("the ground class: today's warmGround path at night, half the season albedo at day", () => {
@@ -204,18 +210,23 @@ describe('B1b — the fill (weights, intensity, ground class)', () => {
     // endpoint and the wSnow mix are untouched.
     expect(FILL_GROUND_HALF_ASPHALT).toEqual([0.025, 0.025, 0.025]);
     expect(FILL_GROUND_HALF_ASPHALT_DAY).toEqual([0.04, 0.04, 0.04]);
-    expect(FILL_GROUND_HALF_SNOW).toEqual([0.41, 0.43, 0.46]);
+    expect(FILL_GROUND_HALF_SNOW).toEqual([0.165, 0.175, 0.185]);
+    expect(FILL_GROUND_HALF_SNOW).toBe(AIR.fill.daySnowHalfAlbedo);
     expect(groundHalfAlbedo(0, 0)).toEqual(FILL_GROUND_HALF_ASPHALT);
     expect(groundHalfAlbedo(0, 1)).toEqual(FILL_GROUND_HALF_ASPHALT_DAY);
     expect(groundHalfAlbedo(1, 1)).toEqual(FILL_GROUND_HALF_SNOW);
+    expect(groundHalfAlbedo(1, 1)).toEqual(AIR.fill.daySnowHalfAlbedo);
     const night = sampleSky(Date.UTC(2026, 11, 21, 18));
     const wSnow = snowWeight(Date.UTC(2026, 11, 21, 18));
-    const wNight = night.lightmaps.nightChandeliers;
-    const today = warmGround(
-      snowBounceGround(night.atmosphere.horizonRgb, wSnow),
-      WINDOW_WARM_LINEAR,
-      wNight,
-    );
+    const z = night.atmosphere.zenithRgb;
+    const h = night.atmosphere.horizonRgb;
+    const skyFill = fillSkyColor(z, h, night.lightmaps.day);
+    const snow = snowGroundNight(skyFill);
+    const share = AIR.fill.nightSnowShare;
+    for (let c = 0; c < 3; c += 1) {
+      expect(snow[c]).toBe(share * (skyFill[c] ?? 0));
+    }
+    const today = warmGround(snow, WINDOW_WARM_LINEAR, 0);
     const ground = fillGroundColor(
       today,
       groundHalfAlbedo(wSnow, night.lightmaps.day),
@@ -227,19 +238,14 @@ describe('B1b — the fill (weights, intensity, ground class)', () => {
   });
 });
 
-describe('B1 derived — the analytic shade:lit on a vertical white', () => {
-  it("is 1/6 ± 0.03 at the design's derived geometry (south vertical, white 0.85)", () => {
-    // The design's derivation: a south-facing vertical white (≈ 0.85 linear) at h = 40°,
-    // sun 6·cosθ, the fill's vertical irradiance = 4.5·0.5·(fill lum + ground lum) — the
-    // Brief-5 pick: the fill term scales as 4.5/11 of the Q2 pick's, the sun term unchanged.
-    const cosH = Math.cos((40 * Math.PI) / 180);
-    const fill = fillSkyColor(PALETTE.dayZenith, PALETTE.dayHorizon, 1);
-    const fillLum = lum(fill);
-    // R6's day-lifted asphalt endpoint is the day state this derivation describes.
-    const groundLum = lum(groundHalfAlbedo(0, 1));
-    const fillVertical = fillIntensity(1) * 0.5 * (fillLum + groundLum);
-    const sunVertical = DAYLIGHT_SUN_INTENSITY_MAX * cosH * lum(SUN_COLOR);
-    const ratio = fillVertical / (sunVertical + fillVertical);
-    expect(Math.abs(ratio - 1 / 6)).toBeLessThanOrEqual(0.03);
+describe('lightmapWeights — the frozen blend boundaries (card 3a pin)', () => {
+  it('matches the values recorded before the sun/exposure change', () => {
+    expect(lightmapWeights(-8)).toEqual({ day: 0, dusk: 0, nightChandeliers: 1 });
+    expect(lightmapWeights(-4)).toEqual({ day: 0, dusk: 1, nightChandeliers: 0 });
+    const atZero = lightmapWeights(0);
+    expect(atZero.day).toBeCloseTo(0.144701612423395, 12);
+    expect(atZero.dusk).toBeCloseTo(0.855298387576605, 12);
+    expect(atZero.nightChandeliers).toBe(0);
+    expect(lightmapWeights(10)).toEqual({ day: 1, dusk: 0, nightChandeliers: 0 });
   });
 });

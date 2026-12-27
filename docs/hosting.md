@@ -6,6 +6,10 @@ The site is <https://liquid-bb.github.io/>, served by GitHub Pages from the repo
 
 ## How a push becomes the site
 
+**On this fork, a push currently starts no run.** The workflow declares `push` to `main`, and Actions is enabled, but GitHub's fork workflow gate has kept every push so far from starting a `ci` run; all runs to date were manual `workflow_dispatch` runs. Until an owner enables workflows once in the Actions tab (see [Run it again](#run-it-again)), after every push to `main` start the run by hand. A push alone will not publish.
+
+Once workflows are enabled on the fork:
+
 1. A commit lands on `main`, and the `ci` workflow starts.
 2. The `checks` job runs typecheck, lint, unit tests, build and budget. If all pass, it uploads `dist/` as the Pages artifact.
 3. The `deploy` job, shown as **Deploy to GitHub Pages**, waits for `checks` and then publishes that artifact.
@@ -66,7 +70,7 @@ A manual run accepts a branch or tag, not a commit hash, and only `main` deploys
 - The Pages artifact is kept for 1 day. After that, re-running `deploy` alone has nothing to publish, so re-run all jobs or start a new run.
 - If `deploy` reports multiple `github-pages` artifacts after a re-run, start a new run instead.
 
-**If a push starts no run**, check that Actions and the `ci` workflow are enabled in the Actions tab, then start one manually.
+**If a push starts no run** (currently every push on this fork), the owner enables workflows once: open [Actions](https://github.com/liquid-bb/liquid-bb.github.io/actions) and click **"I understand my workflows, go ahead and enable them"** in the banner for the forked repository. Until that is done, every deploy needs a manual run: **Run workflow** in the Actions tab, or `gh workflow run ci.yml --ref main`.
 
 ## Roll back
 

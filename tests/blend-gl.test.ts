@@ -20,28 +20,33 @@ import type { RoomLedger, StateId } from '../src/world/registry';
 // The landed manifest white points (lm-percentile's fresh-bake row, D1 clamps, κ=1) —
 // the descriptor row public/assets/jordan/manifest.json mirrors.
 const JORDAN = { day: 0.45, dusk: 0.35, nightChandeliers: 4 } as const;
-// The committed gallery record (R-UX4): all three states encode at the shared white point 0.2
+// The committed gallery record (R-UX4): all three states encode at the shared white point 0.8
 // (public/assets/rastrelli-gallery/manifest.json is the source of truth this fixture mirrors).
 const GALLERY = { day: 0.8, dusk: 0.8, nightChandeliers: 0.8 } as const;
-// R4 Block 2: WHITE_POINT_1812 + the look gains (eff = wp × gain). B10 (owner, ≈15 % more
-// light): the gains ×1.15 then ×1.10 (mg-1812-look DECISION-2) — eff 2.84625 / 0.56925 / 0.759.
+// R4 Block 2: WHITE_POINT_1812 + the STUZHA look gains (eff = wp × gain): 0.90 / 0.24 / 0.135.
 // The Military Gallery's manifest intensity record as committed (R4's fixed tree).
 const MILITARY = { day: 1.5, dusk: 0.15, nightChandeliers: 0.3 } as const;
 const PRECISION = 12;
 
 describe('effectiveIntensities', () => {
-  it('jordan: white points × gains (the landed κ≈1 trio)', () => {
-    // eff = wp × gain = 0.45×2.22 / 0.35×2.86 / 4×0.25 — the round2(κ/W) gains pin eff ≈ κ = 1.
+  it('jordan: white points × gains (0.45 / 0.2625 / 0.18)', () => {
+    // eff = wp × gain = 0.45×1.00 / 0.35×0.75 / 4×0.045.
     const eff = effectiveIntensities('jordan', JORDAN);
-    expect(eff.day).toBeCloseTo(0.999, PRECISION);
-    expect(eff.dusk).toBeCloseTo(1.001, PRECISION);
-    expect(eff.nightChandeliers).toBeCloseTo(1, PRECISION);
+    expect(eff.day).toBeCloseTo(0.45, PRECISION);
+    expect(eff.dusk).toBeCloseTo(0.2625, PRECISION);
+    expect(eff.nightChandeliers).toBeCloseTo(0.18, PRECISION);
   });
-  it('rastrelli-gallery: white point 0.8 × one gain 2 (RG-D1 adopted law)', () => {
+  it('rastrelli-gallery: white point 0.8 × gains 0.75/0.45/0.22 (0.60 / 0.36 / 0.176)', () => {
     const eff = effectiveIntensities('rastrelli-gallery', GALLERY);
-    expect(eff.day).toBeCloseTo(1.6, PRECISION);
-    expect(eff.dusk).toBeCloseTo(1.6, PRECISION);
-    expect(eff.nightChandeliers).toBeCloseTo(1.6, PRECISION);
+    expect(eff.day).toBeCloseTo(0.6, PRECISION);
+    expect(eff.dusk).toBeCloseTo(0.36, PRECISION);
+    expect(eff.nightChandeliers).toBeCloseTo(0.176, PRECISION);
+  });
+  it('military-gallery: white points × gains 0.60/1.60/0.45 (0.90 / 0.24 / 0.135)', () => {
+    const eff = effectiveIntensities('military-gallery', MILITARY);
+    expect(eff.day).toBeCloseTo(0.9, PRECISION);
+    expect(eff.dusk).toBeCloseTo(0.24, PRECISION);
+    expect(eff.nightChandeliers).toBeCloseTo(0.135, PRECISION);
   });
   it('returns a fresh record covering exactly the three states', () => {
     const eff = effectiveIntensities('jordan', JORDAN);
@@ -93,6 +98,7 @@ const STATES: readonly StateId[] = ['day', 'dusk', 'nightChandeliers'];
 const W_DAY_DUSK = { day: 0.6, dusk: 0.4, nightChandeliers: 0 } as const;
 const W_DAY = { day: 1, dusk: 0, nightChandeliers: 0 } as const;
 const W_DUSK = { day: 0, dusk: 1, nightChandeliers: 0 } as const;
+const W_NIGHT = { day: 0, dusk: 0, nightChandeliers: 1 } as const;
 const ledger = { register: vi.fn(), release: vi.fn() } as unknown as RoomLedger;
 /** Modes 'a' and 'b-discrete' never read the renderer; b-rt must throw before it would. */
 const noRenderer: unknown = {};
@@ -158,10 +164,10 @@ describe('applyTechnique — the single-chart delegate (D-9)', () => {
     applyWeights('jordan', W_DAY_DUSK);
     expect(m1.lightMap).toBe(arch.get('day'));
     expect(m2.lightMap).toBe(arch.get('day'));
-    expect(m1.lightMapIntensity).toBeCloseTo(0.6 * 0.999, PRECISION);
-    expect(m2.lightMapIntensity).toBeCloseTo(0.6 * 0.999, PRECISION);
+    expect(m1.lightMapIntensity).toBeCloseTo(0.6 * 0.45, PRECISION);
+    expect(m2.lightMapIntensity).toBeCloseTo(0.6 * 0.45, PRECISION);
     expect(s1.uniforms.lmB?.value).toBe(arch.get('dusk'));
-    expect(s1.uniforms.lmScale?.value).toBeCloseTo(0.4 * 1.001, PRECISION);
+    expect(s1.uniforms.lmScale?.value).toBeCloseTo(0.4 * 0.2625, PRECISION);
   });
 
   it('is value-equal to applyChartedTechnique over a single arch chart', () => {
@@ -185,9 +191,9 @@ describe('applyTechnique — the single-chart delegate (D-9)', () => {
     expect(s1.uniforms.lmScale).toBe(s2.uniforms.lmScale);
     applyWeights('jordan', W_DAY_DUSK);
     expect(m1.lightMap).toBe(arch.get('day'));
-    expect(m1.lightMapIntensity).toBeCloseTo(0.6 * 0.999, PRECISION);
+    expect(m1.lightMapIntensity).toBeCloseTo(0.6 * 0.45, PRECISION);
     expect(s1.uniforms.lmB?.value).toBe(arch.get('dusk'));
-    expect(s1.uniforms.lmScale?.value).toBeCloseTo(0.4 * 1.001, PRECISION);
+    expect(s1.uniforms.lmScale?.value).toBeCloseTo(0.4 * 0.2625, PRECISION);
   });
 
   it('a null B binds the black texel at scalar 0', () => {
@@ -235,9 +241,9 @@ describe('applyChartedTechnique — two charts (D-9)', () => {
     expect(sArch.uniforms.lmB?.value).toBe(arch.get('dusk'));
     expect(sKit.uniforms.lmB?.value).toBe(kit.get('dusk'));
     // One white point per state serves both charts: the scalars are identical.
-    expect(mArch.lightMapIntensity).toBeCloseTo(0.6 * 2.84625, PRECISION);
-    expect(mKit.lightMapIntensity).toBeCloseTo(0.6 * 2.84625, PRECISION);
-    expect(sArch.uniforms.lmScale?.value).toBeCloseTo(0.4 * 0.56925, PRECISION);
+    expect(mArch.lightMapIntensity).toBeCloseTo(0.6 * 0.9, PRECISION);
+    expect(mKit.lightMapIntensity).toBeCloseTo(0.6 * 0.9, PRECISION);
+    expect(sArch.uniforms.lmScale?.value).toBeCloseTo(0.4 * 0.24, PRECISION);
   });
 
   it('a null B binds black on EVERY chart with scalar 0', () => {
@@ -286,8 +292,38 @@ describe('applyChartedTechnique — two charts (D-9)', () => {
     applyWeights('military-gallery', W_DUSK);
     expect(mArch.lightMap).toBe(arch.get('dusk'));
     expect(mKit.lightMap).toBe(kit.get('dusk'));
-    expect(mArch.lightMapIntensity).toBeCloseTo(0.56925, PRECISION);
-    expect(mKit.lightMapIntensity).toBeCloseTo(0.56925, PRECISION);
+    expect(mArch.lightMapIntensity).toBeCloseTo(0.24, PRECISION);
+    expect(mKit.lightMapIntensity).toBeCloseTo(0.24, PRECISION);
+  });
+
+  it('MG_candle reaches 0 in every state; MG_glass scales its authored base without compounding', () => {
+    const candle = new THREE.MeshStandardMaterial();
+    candle.name = 'MG_candle';
+    candle.emissiveIntensity = 2.5;
+    const glass = new THREE.MeshStandardMaterial();
+    glass.name = 'MG_glass';
+    glass.emissiveIntensity = 2;
+    const charts = new Map([['arch', chart()]]);
+    applyChartedTechnique(
+      'a',
+      'military-gallery',
+      roomOf(candle, glass),
+      charts,
+      () => 'arch',
+      MILITARY,
+      noRenderer,
+      ledger,
+    );
+    for (const weights of [W_DAY, W_DUSK, W_NIGHT]) {
+      applyWeights('military-gallery', weights);
+      expect(candle.emissiveIntensity).toBe(0);
+    }
+    applyWeights('military-gallery', W_DAY);
+    expect(glass.emissiveIntensity).toBeCloseTo(2 * 0.65, PRECISION);
+    applyWeights('military-gallery', W_DAY);
+    expect(glass.emissiveIntensity).toBeCloseTo(2 * 0.65, PRECISION);
+    applyWeights('military-gallery', W_DAY_DUSK);
+    expect(glass.emissiveIntensity).toBeCloseTo(2 * (0.6 * 0.65 + 0.4 * 0.22), PRECISION);
   });
 
   it('a material naming a chart the room lacks throws at mount and leaves the room free', () => {

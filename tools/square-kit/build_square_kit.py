@@ -125,11 +125,11 @@ def main():
     ROOF_RIDGE_Y = 24.4
     ROOF_HIP_RUN = 11.7
     ROOF_Z = (100.0, 300.0)
-    ROOF_TONE = (0.055, 0.065, 0.062, 1.0)
+    ROOF_TONE = (0.032, 0.038, 0.040, 1.0)
     REVEAL_HEAD = 0.25
     REVEAL_SIDE = 0.18
     REVEAL_PROUD = 0.04
-    REVEAL_TONE = (0.04, 0.036, 0.03, 1.0)
+    REVEAL_TONE = (0.014, 0.015, 0.017, 1.0)
     ROOF_TONE_C = tuple(srgb(c) for c in ROOF_TONE)
     REVEAL_TONE_C = tuple(srgb(c) for c in REVEAL_TONE)
     DOOR_CENTRES_Z = (167.7419, 172.2581)
@@ -187,7 +187,7 @@ def main():
     SURROUND_PROUD = 0.02 # HQ_SURROUND_PROUD_M
     SIDE = 0.3            # HQ_SURROUND.sideM
     SURROUND_W = WINDOW_W + 2 * SIDE
-    HQ_LEVELS = 'ddddiiiibdddddddddddddddbbbbbbbbbbbbddddiiiiiiiiiiiiddddddddbbbbiiiiiiiiiiiiddddddddiiiiiiiibbbbiiiiiiiiiiiiddddiiiiiiiibbbb'
+    HQ_LEVELS = 'dddddddddddddddddddddidddddddddiddddddddddddddddddidddddddddddidddddddddddddddbddddiddddddbddddddddddddddddddddddddddddddddd'
     LEVEL_SLOT = {'d': 2, 'i': 3, 'b': 4}
     for bay in range(BAYS):
         centre = Z_NORTH + PITCH * (bay + 0.5)

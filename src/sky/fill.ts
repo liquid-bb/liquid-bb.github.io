@@ -27,25 +27,23 @@
  *
  * Pure: no three, no DOM, no clock (the ground-snow precedent; node Vitest).
  */
-import type { Rgb3 } from '../content/sky-time';
+import { AIR, type Rgb3 } from '../content/look';
 import type { LinearRgb } from '../world/night-facade';
 
 /** The night zenith weight — the committed fill split, bit-exact at E(h) = 0. */
 export const FILL_ZENITH_NIGHT = 0.25;
 /** The day gain over the night weight: 0.25 + 0.35 = 0.60/0.40 at full day (the Q3 pick). */
 export const FILL_ZENITH_GAIN = 0.35;
-/** FILL_DAY_GAIN = 4.5 (the Brief-5 pick; was 11, the Q2 pick): the day fill intensity —
- * shade:lit ≈ 1/6 at june noon by the Q2 law's scaling. The probed ladder 11 → 7.5 → 4.5
- * measured the june facade darkQ 98–109 → 90–101 → 82–93 and the dec off-lane snow 0.92–0.94
- * at every step. */
-export const FILL_DAY_GAIN = 4.5;
+/** The one fill gain at every hour (design-stuzha-light §3.5): π, so a matte surface
+ * without direct sun cannot outshine the average air around it. */
+export const FILL_DAY_GAIN: number = AIR.fill.dayGain;
 /** Half the june asphalt albedo (0x3f3f3f → linear ≈ 0.0508, halved, rounded as declared). */
 export const FILL_GROUND_HALF_ASPHALT: LinearRgb = [0.025, 0.025, 0.025];
 /** sq-shadow-dirt R6 (probe-gated): the endpoint's day lift — 0.025 → 0.040 at full day,
  * half of the square's own 0x3f3f3f → 0x4f4f4f albedo law (0x4f4f4f linear ≈ 0.080). */
 export const FILL_GROUND_HALF_ASPHALT_DAY: LinearRgb = [0.04, 0.04, 0.04];
-/** Half the season snow albedo (DEC-033's SNOW_ALBEDO_LINEAR × 0.5): the dec fill ground. */
-export const FILL_GROUND_HALF_SNOW: LinearRgb = [0.41, 0.43, 0.46];
+/** The snow ground half-albedo at day = 1 — the light leaving the snow, from the look table. */
+export const FILL_GROUND_HALF_SNOW: LinearRgb = AIR.fill.daySnowHalfAlbedo;
 
 /** Endpoint-exact lerp: t === 0 returns a, t === 1 returns b, bit for bit. */
 const lerp = (a: number, b: number, t: number): number => a * (1 - t) + b * t;
@@ -66,9 +64,15 @@ export function fillSkyColor(zenith: Rgb3, horizon: Rgb3, day: number): LinearRg
   ];
 }
 
-/** The fill's intensity: 1 + (FILL_DAY_GAIN − 1)·E(h) — 1.00 at night, 4.5 at full day. */
-export function fillIntensity(day: number): number {
-  return 1 + (FILL_DAY_GAIN - 1) * day;
+/** One fill gain at every hour. The parameter stays for callers. */
+export function fillIntensity(_day: number): number {
+  return FILL_DAY_GAIN;
+}
+
+/** Snow under a sunless sky returns a share of the light it receives. */
+export function snowGroundNight(sky: LinearRgb): LinearRgb {
+  const k = AIR.fill.nightSnowShare;
+  return [k * sky[0], k * sky[1], k * sky[2]];
 }
 
 /** The season ground albedo's half: the asphalt endpoint lifts by day (R6, from the

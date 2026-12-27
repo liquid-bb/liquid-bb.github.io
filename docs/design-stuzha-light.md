@@ -128,7 +128,7 @@ Vertical shade irradiance E_v is the target that governs if the unseen fill code
 | Night | 0.095 ± 0.01, without lamps or window warmth | 0 |
 | White night | 0.26 ± 0.03 | 0 |
 
-At night the hemisphere supplies about 0.064. The remaining 0.03 comes from the square's existing night fill, whose gain S1 sets to meet the target.
+At night the hemisphere supplies about 0.064. The remaining 0.03 comes from the square's existing night fill, whose gain S1 sets to meet the target. **S1 record (`3b-night`):** `MESOPIC_A` = 0.45 in `src/sky/night.ts` (was 3.0); measured night E_v = 0.0637 + 0.0348, R = 0.317 at d_y = 0.10 and 0.574 at d_y = 0.573, with no night fill add at white night.
 
 ## 5. Haze
 

@@ -71,8 +71,8 @@ describe('B4 — the sky tint after lighting', () => {
     }
   });
 
-  it("uDomeK is the dome's K: 1.5 snow season, 1 else", () => {
-    expect(snowSkyGain(1, 0)).toBeCloseTo(1.5, 12); // dec-noon
+  it("uDomeK is the dome's K: 1 year-round (permanent snow)", () => {
+    expect(snowSkyGain(1, 0)).toBe(1); // dec-noon
     expect(snowSkyGain(0, 0)).toBe(1); // june-noon
     expect(snowSkyGain(1, 1)).toBe(1); // any night
   });

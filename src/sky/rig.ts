@@ -12,7 +12,6 @@
 // and at night) — removed from the fill path, shared with the pane reflection (B4).
 
 import * as THREE from 'three';
-import { PALETTE } from '../content/sky-time';
 import type { SkySample } from './appearance';
 import {
   MOON_EARTHSHINE,
@@ -42,13 +41,11 @@ type Triple = readonly [number, number, number];
  * brightens toward the sun by 1 + HZ_SUN_GAIN·E(h)·pow⁴(dot(dirXZ, sunXZ)) — sun-side 1.35×
  * at full day (display ≈ 198 against the 187 horizon). */
 export const HZ_SUN_GAIN = 0.35;
-/** Brief-5 (row 5): the dome gradient's day knee — the horizon→zenith smootherstep runs over
- * (d.y + 0.08) / knee. The committed 1.08 reaches the zenith straight up; the day 0.72
- * reaches it at ~40° elevation, so the visible sky band above the roofline deepens
- * (est. ~178 → ~163 sRGB at 17°, ~163 → ~130 at 30°) while the 0–5° horizon seam moves
- * < 1 sRGB and the fill (fillSkyColor never reads v), the HZ sun lobe and the aureole are
- * untouched. Mixed by uDay FROM the unchanged committed expression — bit-identical at E = 0. */
-export const DOME_KNEE_DAY = 0.72;
+/** The dome gradient's day knee — the horizon→zenith smootherstep runs over
+ * (d.y + 0.08) / knee. STUZHA light §3.4 keeps the vertical ramp v = (d_y + 0.08) / 1.08
+ * (the inherited sq-arch-day 0.72 day knee failed the §7 looking-up ratio at noon);
+ * mixed by uDay, bit-identical at E = 0. */
+export const DOME_KNEE_DAY = 1.08;
 /** sq-arch-day B2 (the Q5 pick): the aureole — added to the base, E-gated, pow 64 about the
  * sun direction (half-width ≈ 8°), scene-linear [0.90, 0.75, 0.50]. */
 export const AUREOLE_COLOR: Triple = [0.9, 0.75, 0.5];
@@ -248,8 +245,6 @@ export function createSkyRig(scene: THREE.Scene, camera: THREE.PerspectiveCamera
     // it only when the stars exist.
     uStarsOn: { value: 0 },
   };
-  setRgb(uniforms.uWarm.value, PALETTE.warmHorizon);
-
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute('position', new THREE.Float32BufferAttribute(TRIANGLE_NDC, 3));
 
@@ -263,6 +258,7 @@ export function createSkyRig(scene: THREE.Scene, camera: THREE.PerspectiveCamera
     side: THREE.DoubleSide,
     dithering: true,
     precision: 'highp',
+    fog: false,
   });
 
   const mesh = new THREE.Mesh(geometry, material);
@@ -278,6 +274,7 @@ export function createSkyRig(scene: THREE.Scene, camera: THREE.PerspectiveCamera
     const { atmosphere, horizonSunDirection: sun } = sample;
     setRgb(uniforms.uZenith.value, atmosphere.zenithRgb);
     setRgb(uniforms.uHorizon.value, atmosphere.horizonRgb);
+    setRgb(uniforms.uWarm.value, atmosphere.glowRgb);
     uniforms.uGlow.value = atmosphere.glowStrength;
     uniforms.uHorizonSun.value.set(sun[0], sun[1], sun[2]);
     // sq-arch-day B2: the aureole's sun direction and the E(h) gate ride the same sample.

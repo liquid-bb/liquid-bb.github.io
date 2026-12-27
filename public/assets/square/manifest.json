@@ -3,8 +3,8 @@
   "files": [
     {
       "path": "kit.glb",
-      "bytes": 122664,
-      "sha256": "75194733405cdf944e235d58f0f13a565ff0a1525eefcfc6cc9a6445868355d2",
+      "bytes": 122648,
+      "sha256": "9e3f93eaf36f8046e41e6e93992021939c506d9df59f3b4104180c89fb72b83e",
       "kind": "glb"
     }
   ],
@@ -67,5 +67,5 @@
       ]
     }
   ],
-  "glbSha256": "75194733405cdf944e235d58f0f13a565ff0a1525eefcfc6cc9a6445868355d2"
+  "glbSha256": "9e3f93eaf36f8046e41e6e93992021939c506d9df59f3b4104180c89fb72b83e"
 }

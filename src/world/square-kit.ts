@@ -10,6 +10,7 @@
  * middle arch's concentric family out to the kit ring's outer edge.
  */
 
+import { STONE } from '../content/look';
 import { type LinearRgb, levelOf, type PaneLevel } from './night-facade';
 import type { Bounds, RoomBudget, RoomManifest, Vec3 } from './registry';
 
@@ -165,15 +166,10 @@ export const HQ_PANE_SLOT = {
   bright: 4,
 } as const satisfies Readonly<Record<PaneLevel, number>>;
 
-/** The HQ's declared tone (the owner's ruling, the square-next-2 round; the eye's chain
- * 2026-11-22: 0xc4a86e read orange at night → 0xc6ba64 too prominent day+night, «a toy
- * building» → 0xa3985d read BROWN at darker times — the luminance drop crushed the chroma —
- * → 0xc0b36d: the original's luminance restored, the saturation held −15% (the toy pop was
- * the saturation, not the brightness) → 0xc0bc6d: +5% yellow (the G raised) — the night hue
- * off the gold/brown axis per the owner's steer): a muted yellow ochre of the GS/HQ family —
- * unsourced in-repo, an artistic-license row; slot 0 of el:hq-east (and of the
- * el:gs-junction rider) binds to it through the 'hq-massing' bind key. */
-export const HQ_TONE_HEX = 0xc0bc6d;
+/** The HQ's STUZHA ash-ochre tone (src/content/look.ts STONE.headquarters.wall):
+ * slot 0 of el:hq-east (and of the el:gs-junction rider) binds to it through the
+ * 'hq-massing' bind key. */
+export const HQ_TONE_HEX = STONE.headquarters.wall;
 
 /** The HQ's flat-surround law (наличник, the square-next-2 round): ONE white dressing quad per
  * window, the pane 2 cm further proud of it — the relief-windows posture becomes the
@@ -257,7 +253,7 @@ export const HQ_ROOF = {
   hipRunM: number;
   zEave: readonly [number, number];
 }>;
-export const HQ_ROOF_TONE: LinearRgb = [0.055, 0.065, 0.062];
+export const HQ_ROOF_TONE: LinearRgb = STONE.headquarters.roof;
 export const HQ_SHADE = { base: 0.82, recess: 0.55 } as const satisfies Readonly<{
   base: number;
   recess: number;
@@ -279,7 +275,7 @@ export const HQ_REVEAL = { headM: 0.25, sideM: 0.18 } as const satisfies Readonl
   headM: number;
   sideM: number;
 }>;
-export const HQ_REVEAL_TONE: LinearRgb = [0.04, 0.036, 0.03];
+export const HQ_REVEAL_TONE: LinearRgb = STONE.headquarters.reveal;
 export const HQ_REVEAL_PROUD_M = 0.04;
 export const HQ_REVEAL_TRIS = 2 * HQ_PANE_COUNT;
 export const HQ_ROOF_TRIS = 6;

@@ -105,6 +105,7 @@ describe('night-lattice: structure', () => {
       expect(mesh.instanceMatrix.usage).toBe(StaticDrawUsage);
       expect(mesh.boundingSphere).not.toBeNull();
       expect(lattice.materials[level].type).toBe('MeshStandardMaterial');
+      expect(lattice.materials[level].fog).toBe(level === 'dark');
       // The build's setNight(0) seeds the day glass tone — all three levels the SAME value
       // (the no-checkerboard invariant), now hour-driven (the square-next-2 round).
       expect(lattice.materials[level].color.getHex()).toBe(dayToneHex);

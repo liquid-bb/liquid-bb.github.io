@@ -7,7 +7,9 @@
  * errors (± 0.01), not toBeCloseTo digit counts.
  */
 import { describe, expect, it } from 'vitest';
-import { lowSunMix } from '../src/sky/appearance';
+import { SKY } from '../src/content/look';
+import { PALETTE } from '../src/content/sky-time';
+import { atmosphereForElevation, emberWeight, lowSunMix } from '../src/sky/appearance';
 
 describe('lowSunMix (sq-fix-improve R2 — the five ruled values)', () => {
   it('is exactly 0 below the ramp (the night/twilight floor)', () => {
@@ -28,5 +30,32 @@ describe('lowSunMix (sq-fix-improve R2 — the five ruled values)', () => {
 
   it('holds exactly 1 above the ramp (51°)', () => {
     expect(lowSunMix(51)).toBe(1);
+  });
+});
+
+describe('emberWeight (card 2b)', () => {
+  it('is 0 at white night, about 0.995 at dusk, and 1 from −4° upward', () => {
+    expect(emberWeight(-6.6)).toBe(0);
+    expect(Math.abs(emberWeight(-4.2) - 0.995)).toBeLessThanOrEqual(0.001);
+    expect(emberWeight(-4)).toBe(1);
+    expect(emberWeight(10)).toBe(1);
+  });
+});
+
+describe('atmosphereForElevation — the base palette (card 2a)', () => {
+  it('deep night horizon is nightHorizonFactor × the night palette', () => {
+    const night = atmosphereForElevation(-20);
+    for (let c = 0; c < 3; c += 1) {
+      expect(night.zenithRgb[c]).toBeCloseTo(PALETTE.night[c] ?? 0, 12);
+      expect(night.horizonRgb[c]).toBeCloseTo(SKY.nightHorizonFactor * (PALETTE.night[c] ?? 0), 12);
+    }
+  });
+
+  it('full day reads the pale pewter palette', () => {
+    const day = atmosphereForElevation(20);
+    for (let c = 0; c < 3; c += 1) {
+      expect(day.zenithRgb[c]).toBeCloseTo(PALETTE.dayZenith[c] ?? 0, 12);
+      expect(day.horizonRgb[c]).toBeCloseTo(PALETTE.dayHorizon[c] ?? 0, 12);
+    }
   });
 });

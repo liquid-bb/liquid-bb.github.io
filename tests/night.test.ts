@@ -111,19 +111,20 @@ describe('the mesopic lift law (the v2 ruling: luma-√ + the authored chroma)',
     const full = nightFillAdd([0.1, 0.2, 0.3], 1);
     expect(add[0]).toBeCloseTo(full[0] * 0.5, 12);
   });
-  it('the shipped calibration (the review finding 4): grey 0.0175 at full dusk → the sky add ≈ [0.347614, 0.371425, 0.419049]; the ground side takes the share', () => {
+  it('the shipped calibration (F1 3b-night, MESOPIC_A 0.45): grey 0.0175 at full dusk → the sky add ≈ [0.037267, 0.040839, 0.047982]; the ground side takes the share', () => {
     // An independent CALIBRATION pin: the formula pins alone would pass at any A — this one
     // breaks if A, the tint or the share move without a re-derive (the astra-6.2 review pass).
+    expect(MESOPIC_A).toBe(0.45);
     const add = nightFillAdd([0.0175, 0.0175, 0.0175], 1);
-    expect(add[0]).toBeCloseTo(0.347614, 5);
-    expect(add[1]).toBeCloseTo(0.371425, 5);
-    expect(add[2]).toBeCloseTo(0.419049, 5);
+    expect(add[0]).toBeCloseTo(0.037267, 5);
+    expect(add[1]).toBeCloseTo(0.040839, 5);
+    expect(add[2]).toBeCloseTo(0.047982, 5);
     const ground = [
       MESOPIC_GROUND_SHARE * add[0],
       MESOPIC_GROUND_SHARE * add[1],
       MESOPIC_GROUND_SHARE * add[2],
     ];
-    expect(ground[0]).toBeCloseTo(0.173807, 5);
+    expect(ground[0]).toBeCloseTo(0.018634, 5);
   });
 });
 

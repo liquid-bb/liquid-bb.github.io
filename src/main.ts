@@ -133,10 +133,18 @@ import {
   setThroatNightSpill,
   setThroatOpacity,
 } from './procedural/throat';
+import { buildWindowSpill } from './procedural/window-spill';
 import { type SkySample, sampleSky } from './sky/appearance';
 import type { ArrivalState } from './sky/arrival';
 import { advanceArrival, initialArrival, presentationForArrival } from './sky/arrival';
-import { fillGroundColor, fillIntensity, fillSkyColor, groundHalfAlbedo } from './sky/fill';
+import {
+  fillGroundColor,
+  fillIntensity,
+  fillSkyColor,
+  groundHalfAlbedo,
+  snowGroundNight,
+} from './sky/fill';
+import { hazeColor, hazeDensity } from './sky/haze';
 import { lightmapWeights } from './sky/lightmap-weights';
 import { createSkyRig } from './sky/rig';
 import { isSeasonId, type SeasonId, seasonInstant, seasonOf } from './sky/season';
@@ -213,9 +221,8 @@ import { SUN_SHADOW_FIT } from './world/column';
 // mg-1812-look DECISION-1: the declared door headings (§4.1a bent) and the runtime-hinged
 // leaves' per-frame law. door.ts is pure; the host owns the three-side wiring below.
 import { DOOR_LEAF_KEY, type DoorLeaf, doorHeading, doorOpen, leafYaw } from './world/door';
-import { snowBounceGround } from './world/ground-snow';
 import { parseLmParam } from './world/lm-mode';
-import { WINDOW_WARM_LINEAR, warmGround } from './world/night-facade';
+import { GROUND_WARM_SHARE, WINDOW_WARM_LINEAR, warmGround } from './world/night-facade';
 import { GROUND_PLANE_SIZE_M } from './world/paving';
 import {
   emptyPrefetchState,
@@ -610,6 +617,9 @@ queueMicrotask(() => {
 });
 
 const scene = new THREE.Scene();
+const haze = new THREE.FogExp2(0x000000, 0);
+scene.fog = haze; // never null: removing it recompiles every program
+let hazeOutdoors = true;
 const camera = new THREE.PerspectiveCamera(CAMERA_VFOV_DEG, 1, 0.5, 2000); // fov law: portrait-frame
 camera.position.set(-24, 1.7, 230); // = SQUARE_RAIL S0 (DEC-037: west of the gate axis)
 camera.lookAt(0, 11, 0);
@@ -651,6 +661,9 @@ const facadeBuild = buildFacade(solvedFacade.value);
 // DEC-019 night lattice: one pane quad per window recess, hashed into three stock levels.
 // Lives inside the palace group — the indoors visibility flip is inherited for free.
 const nightLattice = buildNightLattice(solvedFacade.value);
+// Card 7c: one merged spill mesh over the bright windows' own surrounds (F6: merged Mesh,
+// constant 0.35 m reach, 16 triangles per window, at most 40 windows).
+const windowSpill = buildWindowSpill(solvedFacade.value, nightLattice);
 // DEC-033 winter: one merged morph lip over the solver's 9 upper cornice-runs; hidden outright
 // at wSnow === 0. Lives inside the palace group — the indoors visibility flip is inherited.
 const snowCap = buildSnowCap(solvedFacade.value);
@@ -810,6 +823,7 @@ palace.add(
   ...bands,
   facadeBuild.group,
   nightLattice.group,
+  windowSpill.mesh,
   snowCap.group,
   throat.group,
   alexanderColumn.mesh,
@@ -818,7 +832,7 @@ palace.add(
 // Shadows return with the facade kit (architecture.md): every solid casts and receives.
 ground.receiveShadow = true;
 for (const child of palace.children) {
-  if (child instanceof THREE.Mesh && child !== ground) {
+  if (child instanceof THREE.Mesh && child !== ground && child !== windowSpill.mesh) {
     child.castShadow = true;
     child.receiveShadow = true;
   }
@@ -996,6 +1010,8 @@ const applyEpoch = (nextEpochMs: number): void => {
   // +10°): the ONE day factor every day gain below blends by, so the night state vector
   // (sun intensity, hemi colours, hemi intensity) is bit-identical today's by construction.
   const day = sample.lightmaps.day;
+  haze.color.setRGB(...hazeColor(atmosphere.horizonRgb, sample.exposure));
+  haze.density = hazeOutdoors ? hazeDensity(elevationDegOf(sample), day) : 0;
   // sq-arch-day B1b + the review's P1: the warm sun is a DAY state — at day = 0 the light
   // is the pre-round white bit for bit (the colour rides the same E(h) as the intensity).
   // sq-fix-improve R2 (the low-sun warm key — creative's DEC-056 proposal): the warm endpoint
@@ -1017,9 +1033,10 @@ const applyEpoch = (nextEpochMs: number): void => {
   applySolarLight(solarLightValues(sample, shadowGain, SUN_DISTANCE), sun);
   // sq-arch-day B1b (the Q3 fill shape): the fill is w·zenith + (1−w)·horizon with
   // w = 0.25 + 0.35·E(h) — the committed 0.25/0.75 split at night, 0.60/0.40 at day; the
-  // intensity rides FILL_DAY_GAIN 4.5 (the Brief-5 pick); the fill is UN-K'd (the Q9 pick).
+  // intensity is the one FILL_DAY_GAIN at every hour; the fill is UN-K'd (the Q9 pick).
   const { zenithRgb: z, horizonRgb: h } = atmosphere;
-  hemi.color.setRGB(...fillSkyColor(z, h, day));
+  const skyFill = fillSkyColor(z, h, day);
+  hemi.color.setRGB(...skyFill);
   hemi.intensity = fillIntensity(day);
   // DEC-019: the night facade's lattice and the hemisphere's ground warm-up ride the same §8
   // weight the interiors blend by — one clock curve, so inside and outside agree. warmGround is
@@ -1028,9 +1045,11 @@ const applyEpoch = (nextEpochMs: number): void => {
   // sq-arch-day B1b: the ground class — today's warmGround result blended toward half the
   // ground's own season albedo by E(h) (the june asphalt 0.025, the dec snow 0.41/0.43/0.46).
   const wNight = lightmapWeights(elevationDegOf(sample)).nightChandeliers;
+  const wWarm = wNight * GROUND_WARM_SHARE;
   nightLattice.setNight(wNight, day);
-  setThroatNightSpill(throat, wNight); // the doorway's lamp forward spill rides the same switch
-  setColumnNight(alexanderColumn, wNight); // the column's southern throw rides the same switch
+  windowSpill.setNight(wNight);
+  setThroatNightSpill(throat, wNight); // the doorway's visible lamp forward spill rides the same switch
+  setColumnNight(alexanderColumn, wWarm); // the column's southern throw: sourceless warmth off
   // DEC-033: the season law reads the same instant the sun samples (at=/det=), never Date.now();
   // four writes per frame — morph influence + cap visibility, and the two slots' uniforms (R12).
   const wSnow = snowWeight(nextEpochMs);
@@ -1042,6 +1061,7 @@ const applyEpoch = (nextEpochMs: number): void => {
   // same wNight the column's throw and the lattice ride, blended once; the sqground=0 twin
   // arm holds it at 0 for the contribution-off capture (inert without the param).
   GROUND_SNOW_UNIFORMS.uNight.value = groundTwinZero ? 0 : wNight;
+  GROUND_SNOW_UNIFORMS.uGroundWarm.value = groundTwinZero ? 0 : wNight * GROUND_WARM_SHARE;
   // sq-shadow-dirt R6 (probe-gated): the square's albedo rides the same E(h) — the
   // endpoint-exact per-channel lerp from the immutable endpoints above (day = 0 writes the
   // committed 0x3f3f3f bit for bit; the snow slot's uSnow mix is untouched).
@@ -1052,7 +1072,7 @@ const applyEpoch = (nextEpochMs: number): void => {
   );
   hemi.groundColor.setRGB(
     ...fillGroundColor(
-      warmGround(snowBounceGround(h, wSnow), WINDOW_WARM_LINEAR, wNight),
+      warmGround(snowGroundNight(skyFill), WINDOW_WARM_LINEAR, wWarm),
       groundHalfAlbedo(wSnow, day),
       day,
     ),
@@ -1657,6 +1677,7 @@ const applySwap = (to: NodeHandle | null): void => {
   collectDoorLeaves(); // the mounted rooms' hinged leaves surface here (mg-1812-look DECISION-1)
   if (to === 'square') {
     indoor = false;
+    hazeOutdoors = true;
     sun.visible = true;
     hemi.visible = true;
     applyEpoch(epochMs); // restores sun/hemi intensities, colours and E(h) in one step
@@ -1666,6 +1687,8 @@ const applySwap = (to: NodeHandle | null): void => {
     seedRail('square');
   } else if (to !== null) {
     indoor = true;
+    hazeOutdoors = false;
+    haze.density = 0;
     sun.visible = false;
     hemi.visible = false; // SUB-BISECT: seam ON for this shot
     rig.mesh.visible = false;
@@ -3119,6 +3142,7 @@ const applyPresentation = (): void => {
     wpRoofMaterial.transparent = presentation.massingOpacity < 1; // the kit's own flip: the roof joins the opaque pass once settled (review F1 — the interpenetrating prisms double-blend at partial opacity)
     hqMassingMaterial.opacity = presentation.massingOpacity; // the HQ tone rides the same fade
     nightLattice.setFade(presentation.massingOpacity); // the pane stocks ride the same fade
+    windowSpill.setFade(presentation.massingOpacity); // spill fades with the lattice
     groundMaterial.opacity = presentation.massingOpacity;
     const kitMaterial = facadeBuild.material;
     kitMaterial.opacity = presentation.massingOpacity;
@@ -4272,8 +4296,8 @@ const tick = (timeMs: number): void => {
             'hq-massing': hqMassingMaterial,
             dressing: facadeBuild.material,
             'dark-pane': nightLattice.materials.dark,
-            'dim-pane': nightLattice.materials.dim,
-            'bright-pane': nightLattice.materials.bright,
+            'dim-pane': nightLattice.materials.dark,
+            'bright-pane': nightLattice.materials.dark,
           },
           // The review fix (round 2): the palace-side HQ snow lip waits for the kit's own
           // attach — a slow or failed GLB never floats a snow strip over bare field.

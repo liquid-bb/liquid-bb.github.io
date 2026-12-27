@@ -32,16 +32,15 @@
  *   groundSnowAlbedo(x, z, wSnow, asphalt) = mix(asphalt, snowRgb(x, z), wSnow)
  *   snowBounceGround(h, wSnow) = lerp3(0.25 * h, h * GROUND_BOUNCE_LINEAR, wSnow)
  */
+import { STONE } from '../content/look';
 import type { LinearRgb } from './night-facade';
 import { SNOW_ALBEDO_LINEAR } from './snow-season';
 
 /** Fresh snow albedo — the SAME array reference the season law publishes, never a copy. */
 export const GROUND_SNOW_FRESH_LINEAR = SNOW_ALBEDO_LINEAR;
 
-/** Aged, packed, urban snow — what the lane grinds fresh snow down to.
- * The winter-square round's re-declaration (the dec-noon P1–P4 battery): packed clean
- * snow reads well above the old slush — the path is trodden, not dirty. */
-export const GROUND_SNOW_TRAMPLED_LINEAR: LinearRgb = [0.55, 0.56, 0.58];
+/** Aged, packed, urban snow — what the lane grinds fresh snow down to. */
+export const GROUND_SNOW_TRAMPLED_LINEAR: LinearRgb = STONE.trampledSnow;
 
 /** 0–1: the trample floor away from the lane. Nothing on the ground is pristine,
  * but the field stays near-fresh: the old 0.3 capped every whiteness at 0.69 albedo,

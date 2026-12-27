@@ -13,17 +13,25 @@
  * src/procedural/night-lattice.ts; the hemisphere light stays with the host.
  *
  * Laws, stated once:
- *   levelOf(id)                   deterministic hash of a placement id into one of 3 levels
+ *   levelOf(id)                   deterministic salted finaliser hash of a placement id
+ *                                 into one of 3 levels
  *   paneIntensity(level, w)       === K_LEVEL[level] * w, exactly
  *   latticeVisible(w)             === w > 0 (w === 0 leaves day/dusk pixel-identical)
  *   warmGround(current, tint, w)  per-channel lerp of current toward tint by w
  */
+import { FLAME } from '../content/look';
+
 export type PaneLevel = 'dark' | 'dim' | 'bright';
 export const PANE_LEVELS = ['dark', 'dim', 'bright'] as const satisfies readonly PaneLevel[];
 export const PANE_LEVEL_COUNT: number = PANE_LEVELS.length;
 export type LevelSplit = Readonly<Record<PaneLevel, number>>;
-/** TUNING TARGET (DEC-019): share of panes per level, split over the unit hash; sums to 1. */
-export const LEVEL_SPLIT = { dark: 0.34, dim: 0.41, bright: 0.25 } as const satisfies LevelSplit;
+/** Share of panes per level, split over the unit hash; sums to 1. */
+export const LEVEL_SPLIT: LevelSplit = FLAME.windows.split;
+/** The night hash salt; changes the spatial scatter without moving the share. */
+export const NIGHT_SALT: string = FLAME.windows.salt;
+export const FLAME_HEX: number = FLAME.color;
+/** Warm share of the night ground: 0 while no visible flame owns any warm throw. */
+export const GROUND_WARM_SHARE: number = FLAME.windows.groundWarmShare;
 /** TUNING TARGET (DEC-019): emissive intensity of a bright pane at wNight === 1. */
 export const PEAK_EMISSIVE_INTENSITY = 2.5;
 /** TUNING TARGET (DEC-019): dim panes as a fraction of the peak. */
@@ -35,11 +43,8 @@ export const K_LEVEL = {
   bright: PEAK_EMISSIVE_INTENSITY,
 } as const satisfies Readonly<Record<PaneLevel, number>>;
 export type LinearRgb = readonly [r: number, g: number, b: number];
-/**
- * TUNING TARGET (DEC-019): the one warm tint shared by dim and bright panes and by the ground
- * warm-up. Linear channels, chandelier-matched by eye against the night golden.
- */
-export const WINDOW_WARM_LINEAR = [1, 0.58, 0.24] as const satisfies LinearRgb;
+/** The one warm tint shared by dim and bright panes. Linear channels. */
+export const WINDOW_WARM_LINEAR: LinearRgb = FLAME.windows.warm;
 /** TUNING TARGET (DEC-019): pane stand-off in front of the recess panel face, kit units. */
 export const PANE_STANDOFF = 0.01;
 /**
@@ -131,8 +136,15 @@ export function hashKey(key: string): number {
 export function unitHash(key: string): number {
   return hashKey(key) / TWO_POW_32;
 }
+/** Salted 32-bit finaliser over the id, mapped onto [0, 1). */
+export function nightUnit(id: string): number {
+  let h = hashKey(NIGHT_SALT + id);
+  h = Math.imul(h ^ (h >>> 16), 0x85ebca6b) >>> 0;
+  h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35) >>> 0;
+  return ((h ^ (h >>> 16)) >>> 0) / TWO_POW_32;
+}
 export function levelOf(key: string): PaneLevel {
-  const u = unitHash(key);
+  const u = nightUnit(key);
   if (u < LEVEL_SPLIT.dark) {
     return 'dark';
   }

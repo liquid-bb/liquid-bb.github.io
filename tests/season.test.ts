@@ -135,16 +135,10 @@ describe('season anchors — the snow invariant against the real snow law', () =
     // every local hour of the anchor day, as the chooser itself would produce it
     HOURS.map((h) => seasonInstant(utc(2026, 1, 1, h), season));
 
-  it('is exactly 1 at every hour of the winter anchor', () => {
-    for (const t of [...anchorDay('winter'), ...localAnchorDay('winter')]) {
-      expect(snowWeight(t)).toBe(1);
-    }
-  });
-
-  it('is exactly 0 at every hour of the spring, summer and autumn anchors', () => {
-    for (const season of ['spring', 'summer', 'autumn'] as const) {
+  it('is exactly 1 at every hour of all four season anchors (permanent snow)', () => {
+    for (const season of SEASON_IDS) {
       for (const t of [...anchorDay(season), ...localAnchorDay(season)]) {
-        expect(snowWeight(t)).toBe(0);
+        expect(snowWeight(t), season).toBe(1);
       }
     }
   });

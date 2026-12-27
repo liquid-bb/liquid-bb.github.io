@@ -489,8 +489,8 @@ These were found while writing this file. The slice named here settles each one.
 |---|---|---|
 | Recess and gold differ between decision 4 (`0c0d10`, `7a6230`) and the stone document (`1a1d22`, `6f6444`) | The stone document wins; decision 4 allows it to move them | Settled |
 | A comment in `blend-gl.ts` says interior exposure stays 1.0; the light document has interiors inherit 0.8 | The light document wins; check that `src/main.ts` does not pin interior exposure, and correct the comment | S1 |
-| `SUN_LOW_RGB` is used by `square-night.ts` but is not defined in `sky-time.ts` | Find its defining module by name and point it at `SKY.sun.lowColor` | S1 |
-| The defining modules of `GROUND_WARM_SHARE` and the snow sky gain were not confirmed | Find by name before editing | S1 |
+| `SUN_LOW_RGB` is used by `square-night.ts` but is not defined in `sky-time.ts` | Defined at `src/sky/appearance.ts:42` (imported by `src/world/square-night.ts:10`); card 3a's second file is `src/sky/appearance.ts` | Settled |
+| The defining modules of `GROUND_WARM_SHARE` and the snow sky gain were not confirmed | `GROUND_WARM_SHARE` does not exist yet: card 7b adds it in `src/content/look.ts` and the host passes `wNight × GROUND_WARM_SHARE`. Today's warm ground is `warmGround(snowBounceGround(h, wSnow), WINDOW_WARM_LINEAR, wNight)` at `src/main.ts:1055` (`warmGround` at `src/world/night-facade.ts:158`). Snow sky gain is `snowSkyGain` / `SNOW_SKY_GAIN_K` in `src/world/snow-season.ts` | Settled |
 | `column-fence.ts` is placed in both `src/world/` and `src/procedural/` by planning notes | Named without a folder above; no edit is needed because it follows by reference | S1 |
-| The all-year snow switch point is assumed to be `src/sky/season.ts` | Use one switch point and leave the clock alone | S1 |
+| The all-year snow switch point is assumed to be `src/sky/season.ts` | The switch point is `snowWeight` at `src/world/snow-season.ts:135` (signature and guards stay), not `src/sky/season.ts` (the season chooser) | Settled |
 | The 1812 texture cap was 1.2 MB in the original document and is 2.8 MB in the rooms document | The rooms figure is used; compare it with the served manifest | S5 |

@@ -6,6 +6,7 @@
 // heads land on the design row table (3.00 / 9.20 / 15.50 / 19.50 m) — the
 // draft stacked an internal sill ledge and band inside the envelope instead.
 import * as THREE from 'three';
+import { STONE } from '../content/look';
 import { SUN_DEPTH_MATERIAL } from '../world/shadow-depth';
 import { SNOW_ALBEDO_LINEAR } from '../world/snow-season';
 import type { PartId, Placement, SolvedFacade } from './facade-solver';
@@ -14,12 +15,13 @@ import { KIT, PART_IDS } from './facade-solver';
 /* ------------------------------------------------------------------ colours */
 
 /* sRGB hex constants; new THREE.Color(hex) converts to the linear working space. */
-export const DRESSING_HEX = 0xf2f0e8;
-export const RECESS_HEX = 0x23262b;
-export const GOLD_HEX = 0xc9a227;
-export const PALE_STONE_HEX = 0xded9cc;
-export const PATINA_HEX = 0x4b5753;
-export const WALL_TONE_HEX = 0x6a917d; // the owner's green, value ×0.85 — the probe-gated WP-3 knob applied at landing (dressing − field 27.57 < 40 at S0b dec-noon; the unknobbed 0x7dab93 displaced to the round archive)
+export const DRESSING_HEX = STONE.facade.dressing;
+export const RECESS_HEX = STONE.facade.recess;
+export const GOLD_HEX = STONE.facade.gold;
+export const PALE_STONE_HEX = STONE.facade.paleStone;
+export const PATINA_HEX = STONE.facade.patina;
+export const WALL_TONE_HEX = STONE.facade.wall;
+export const FROST_HEX = STONE.frost;
 
 export const FACADE_COLORS = Object.freeze({
   dressings: DRESSING_HEX,

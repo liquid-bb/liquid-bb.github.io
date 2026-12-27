@@ -3,16 +3,17 @@ Start with AGENTS.md and this file only. Live state holds open work for the STUZ
 
 ## Live state
 ### Now
-Tree: main @ retire-st-george · S0 Threshold (fork baseline; ledger snapshot carries inherited label until first STUZHA code lane)
-Phase: S0 (Threshold) — in progress; S1 (The Square) is the first visible milestone next (see ROADMAP.md and docs/slices-s1.md)
-Live: https://liquid-bb.github.io/ (fork `liquid-bb/liquid-bb.github.io`, currently serving the inherited bright Winter Palace)
-Wave: S0 docs complete and pushed on main — charter, ADR 0016, ROADMAP, architecture, STUZHA design specs, S1 slices, AGENTS, README, ATTRIBUTIONS, artistic-license fork section, hosting, DEC-065–088, INHERITED index and restarted STATE
-Lanes: none open (no STUZHA code lane has started yet; S1 slices wait on S0 close)
-Checks: `pnpm validate` green — records-check passes with fork caps (DEC-088): AGENTS 5,000; ROADMAP 20,000; charter 10,000; architecture 32,000 (H2 8,000); pointer, token and label checks pass
+Tree: main @ retire-st-george · STUZHA S1 scene half landed (owner sitting owed)
+Phase: S1 (The Square) — scene half landed; cards 9a–13b wait reopen after the owner's look
+Live: https://liquid-bb.github.io/ (fork `liquid-bb/liquid-bb.github.io`)
+Wave: S1 scene half landed — cards 1, 8, 6, 7a, 7b, 2a, 5a, 2b, 5b, 7c, 3a, 5c, 3b, 4a, 4b, plus 3b-night, 7b-ground and 5c-asset
+Lanes: none open
+Checks: `pnpm validate` green; JS 309,287 / 350,000 gz (S1 +2,409 of 4,000); chromium e2e 86/87 (seed fix passed alone); pixel goldens not re-baselined
 Owed:
-- Token replacement after this round's push
-- First push-triggered Actions run, and the e2e result of run 51630112104
-Recent: none yet for STUZHA (inherited history ends at `main @ retire-st-george`; see docs/briefs/ROUNDS.md and docs/INHERITED.md)
+- Owner look at the live URL (round-2 report links) before cards 9a–13b reopen
+- Replace the exposed liquid-bb token
+- Enable fork workflows in Actions, then read the first push-triggered run (manual dispatch until then)
+Recent: stuzha S1 scene half (2026-12-27) — cards 1–8, 3b, 4a, 4b; design reply 37; round-2 records
 
 ## Standing protocol
 ### Session start

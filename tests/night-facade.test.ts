@@ -8,12 +8,16 @@ import { solarPosition } from '../src/sky/solar';
 import {
   DARK_PANE_TONE,
   DAY_PANE_TONE,
+  FLAME_HEX,
+  GROUND_WARM_SHARE,
   hashKey,
   K_LEVEL,
   LEVEL_SPLIT,
   type LinearRgb,
   latticeVisible,
   levelOf,
+  NIGHT_SALT,
+  nightUnit,
   PANE_BASE_TONE,
   PANE_LEVEL_COUNT,
   PANE_LEVELS,
@@ -29,6 +33,11 @@ import {
 const SAMPLE_COUNT = 4000;
 const SAMPLE_IDS = Array.from(
   { length: SAMPLE_COUNT },
+  (_, i) => `surround-row${1 + (i % 4)}-${i % 2 === 0 ? 'small' : 'large'}:${i}`,
+);
+const SPREAD_COUNT = 20_000;
+const SPREAD_IDS = Array.from(
+  { length: SPREAD_COUNT },
   (_, i) => `surround-row${1 + (i % 4)}-${i % 2 === 0 ? 'small' : 'large'}:${i}`,
 );
 /** Dense elevation grid, -90..90 in 0.1° steps. */
@@ -47,24 +56,29 @@ describe('night-facade: level hash', () => {
     }
     expect(hashKey('surround-row1-small:0')).not.toBe(hashKey('surround-row1-small:1'));
   });
-  it('declares three levels with a positive split summing to one', () => {
+  it('declares the STUZHA split summing to one, with the salt', () => {
     expect(PANE_LEVEL_COUNT).toBe(3);
     expect(PANE_LEVELS).toEqual(['dark', 'dim', 'bright']);
+    expect(LEVEL_SPLIT).toEqual({ dark: 0.94, dim: 0.045, bright: 0.015 });
     expect(LEVEL_SPLIT.dark + LEVEL_SPLIT.dim + LEVEL_SPLIT.bright).toBeCloseTo(1, 12);
-    for (const level of PANE_LEVELS) {
-      expect(LEVEL_SPLIT[level]).toBeGreaterThan(0);
-    }
+    expect(NIGHT_SALT).toBe('stuzha:');
   });
-  it('spreads panes over all three levels (non-degenerate split)', () => {
+  it('the finaliser maps onto [0, 1) and spreads 20,000 ids within 0.01 of each share', () => {
     const counts: Record<PaneLevel, number> = { dark: 0, dim: 0, bright: 0 };
-    for (const id of SAMPLE_IDS) {
+    for (const id of SPREAD_IDS) {
+      const u = nightUnit(id);
+      expect(u).toBeGreaterThanOrEqual(0);
+      expect(u).toBeLessThan(1);
       counts[levelOf(id)] += 1;
     }
     for (const level of PANE_LEVELS) {
-      expect(counts[level]).toBeGreaterThan(SAMPLE_COUNT * 0.1);
-      // loose sanity against the declared share, not an exact split (DEC-019 tuning target)
-      expect(Math.abs(counts[level] / SAMPLE_COUNT - LEVEL_SPLIT[level])).toBeLessThan(0.08);
+      expect(Math.abs(counts[level] / SPREAD_COUNT - LEVEL_SPLIT[level])).toBeLessThan(0.01);
     }
+  });
+  it('pins two literal nightUnit results', () => {
+    expect(nightUnit('surround-row1-small:0')).toBe(0.12751648831181228);
+    expect(nightUnit('surround-row1-small:1')).toBe(0.028166204690933228);
+    expect(FLAME_HEX).toBe(0xffb45e);
   });
 });
 
@@ -127,12 +141,22 @@ describe('night-facade: visibility and ground warm-up', () => {
     expect(latticeVisible(1)).toBe(true);
   });
   it('declares a warm tint: unit-range linear channels, red >= green >= blue', () => {
+    expect(WINDOW_WARM_LINEAR).toEqual([1, 0.456, 0.112]);
     for (const c of WINDOW_WARM_LINEAR) {
       expect(c).toBeGreaterThanOrEqual(0);
       expect(c).toBeLessThanOrEqual(1);
     }
     expect(WINDOW_WARM_LINEAR[0]).toBeGreaterThanOrEqual(WINDOW_WARM_LINEAR[1]);
     expect(WINDOW_WARM_LINEAR[1]).toBeGreaterThanOrEqual(WINDOW_WARM_LINEAR[2]);
+  });
+  it('GROUND_WARM_SHARE is 0 and warmGround at 0 returns the current colour exactly', () => {
+    expect(GROUND_WARM_SHARE).toBe(0);
+    const current: LinearRgb = [0.21, 0.23, 0.27];
+    const out = warmGround(current, WINDOW_WARM_LINEAR, 0);
+    expect(out).toEqual(current);
+    expect(out[0]).toBe(current[0]);
+    expect(out[1]).toBe(current[1]);
+    expect(out[2]).toBe(current[2]);
   });
   it('warmGround returns current at 0, the tint at 1, the midpoint at 0.5', () => {
     const current: LinearRgb = [0.21, 0.23, 0.27];
@@ -173,6 +197,12 @@ describe('night-facade: the hour-driven unlit albedo (the square-next-2 round)',
       expect(DAY_PANE_TONE[c]).toBeLessThanOrEqual(0.05);
     }
     expect(DAY_PANE_TONE[2]).toBeGreaterThan(DAY_PANE_TONE[0]); // the cool sky-reflection lift
+  });
+  it('nightUnit is deterministic and levelOf reads it', () => {
+    for (const id of SAMPLE_IDS.slice(0, 32)) {
+      expect(nightUnit(id)).toBe(nightUnit(id));
+      expect(levelOf(id)).toBe(levelOf(id));
+    }
   });
   it('clamps out-of-range weights to the endpoints (the callers may pass raw hour weights)', () => {
     expect(paneBaseTone(-1)).toEqual([...DAY_PANE_TONE]);

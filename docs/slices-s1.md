@@ -31,18 +31,18 @@ Capture the same view before and after the change, at the same size and in the s
 
 ### Files named by role
 
-Some paths were not in this head's material. The brief writer replaces each role with its real path.
+Resolved in the working tree at `164f229`.
 
-| Role | How to find it |
+| Role | Path |
 | --- | --- |
-| **Font script** | The subset builder in `tools/fonts/` |
-| **Card host** | The module in `src/` that writes `#caption-title` |
-| **Index host** | The module that fills `#index-list`, tested by `tests/room-index.test.ts` |
-| **Prompt host** | The module that writes `#edge-prompt`, tested by `tests/edge-prompt.test.ts` |
-| **Date host** | The module that writes `#clock-date` |
-| **Notes view** | The module tested by `tests/notes-view.test.ts` |
+| **Font script** | `tools/fonts/subset.mjs` (entry; `pnpm fonts`) and `tools/fonts/subset.py` (worker: source fonts, charset, OFL copy, metric overrides) |
+| **Card host** | `src/main.ts` writes `#caption-title` (lines 275–276, 4092–4113); pure model `src/ui/captions.ts`, tested by `tests/captions.test.ts` |
+| **Index host** | `src/ui/index-dialog.ts` fills `#index-list` (DOM wiring); pure model `src/ui/room-index.ts`, tested by `tests/room-index.test.ts` |
+| **Prompt host** | `src/main.ts` writes `#edge-prompt` (lines 295–296, 4200–4216); pure model `src/ui/edge-prompt.ts`, tested by `tests/edge-prompt.test.ts` |
+| **Date host** | `src/main.ts` writes `#clock-date` (line 1085); formatting in `src/i18n/format.ts` (`formatDate`, `ruCalendarLine`) |
+| **Notes view** | `src/ui/notes-view.ts` (pure model, tested by `tests/notes-view.test.ts`), bound by `src/ui/notes-main.ts`; page entry `notes.html` |
 
-If a role turns out to be `src/main.ts`, the card still counts it as one file and follows the `main.ts` rule in section 3.
+If a role is `src/main.ts`, the card still counts it as one file and follows the `main.ts` rule in section 3.
 
 ## 2. What was split, and why
 
@@ -56,7 +56,7 @@ If a role turns out to be `src/main.ts`, the card still counts it as one file an
 | 6 Year-round snow | 6 | Kept whole, and takes the trodden lane colour |
 | 7 Night windows | 7a, 7b, 7c | Window share, removal of unsourced warmth and window spill are three results |
 | 8 Interior dimming | 8 | Kept whole: one pair of tables, one result |
-| 9 Title face | 9a, 9b | Building the font fills three files; the title layout is separate |
+| 9 Title face | 9a-build, 9a-wire, 9b | The font script is two files, so 9a would touch four source files; building and wiring split |
 | 10 Chrome colours | 10a, 10b | Text over the scene and solid surfaces are checked differently |
 | 11 Place names | 11a to 11e | Dictionaries, card, index, spoken names and captions have different hosts |
 | 12 Metadata and notes page | 12a, 12b | `/notes` must be protected before the wordmark changes |
@@ -68,13 +68,20 @@ If a role turns out to be `src/main.ts`, the card still counts it as one file an
 - **Spill peak.** The architecture places `FLAME.lamp.spillPeak` in S3, but window spill reads it in S1. Card 7c adds that one field; S3 adds the rest of the lamp block.
 - **Finished type first.** Card 1 writes the whole `LookTable` type, which costs no bytes at runtime. Each block uses a narrower staged type until its later fields arrive, so later cards never edit the type section.
 
+### Resolved role cuts (decisions 12–13)
+
+- **9a splits in two.** `9a-build` touches `tools/fonts/subset.py`, plus `tools/fonts/subset.mjs` only if the entry pins outputs, plus assets; no visual change. `9a-wire` touches `src/fonts.css` and `src/style.css`.
+- **11b split rule.** If the card text is composed in `src/ui/captions.ts`, split 11b into `11b-model` (`src/i18n/places.ts`, `src/ui/captions.ts`) and `11b-host` (`src/main.ts`, `src/style.css`). Otherwise its three source files are `src/i18n/places.ts`, `src/main.ts` and `src/style.css`.
+- **11c files:** `src/ui/room-index.ts`, `src/ui/index-dialog.ts`, `src/style.css`.
+- **11d files:** `src/ui/edge-prompt.ts`, `src/main.ts`, plus the announcement module only if it announces places.
+
 ## 3. Order and side-by-side work
 
 ### Shared files
 
 - **`src/content/look.ts` and `tests/look-table.test.ts`:** two cards may run together only if they edit different blocks. Card 1 creates a labelled place for each block.
-- **`src/main.ts`:** one card at a time, in the order 7b, 7c, 5c, 4a, 4b.
-- **`src/style.css`:** one card at a time, in the order 9a, 9b, 10a, 10b, 11b, 11c.
+- **`src/main.ts`:** one card at a time, in the order 7b, 7c, 5c, 4a, 4b, 11a, 11b, 11d. 11a enters only if the date form is not in the dictionaries.
+- **`src/style.css`:** one card at a time, in the order 9a-wire, 9b, 10a, 10b, 11b (11b-host if split), 11c.
 - **`src/i18n/ru.ts` and `en.ts`:** one card at a time, in the order 12b, 11a, 11e. Card 12a comes first if it needs them.
 
 ### Waves
@@ -83,7 +90,7 @@ Cards in one wave can run side by side. A wave starts when the dependencies of i
 
 | Wave | Scene | Chrome and words |
 | --- | --- | --- |
-| 1 | 1 | 9a, 12a |
+| 1 | 1 | 9a-build, then 9a-wire; 12a |
 | 2 | 6, 7a, 8 | 9b |
 | 3 | 2a, 5a, 7b | 12b |
 | 4 | 2b, 5b, 7c | 10a, 11a |
@@ -96,7 +103,7 @@ Cards in one wave can run side by side. A wave starts when the dependencies of i
 
 **Interiors land early on purpose.** Every push is public. If the square darkened first, visitors would walk from the dark into bright rooms, which decision 14 forbids.
 
-**If only one card can run at a time:** 1, 8, 6, 7a, 7b, 2a, 5a, 2b, 5b, 7c, 3a, 5c, 3b, 4a, 4b, 12a, 9a, 9b, 12b, 10a, 10b, 11a, 11b, 11c, 11d, 11e, 13a, 13b.
+**If only one card can run at a time:** 1, 8, 6, 7a, 7b, 2a, 5a, 2b, 5b, 7c, 3a, 5c, 3b, 4a, 4b, 12a, 9a-build, 9a-wire, 9b, 12b, 10a, 10b, 11a, 11b, 11c, 11d, 11e, 13a, 13b.
 
 ### JavaScript ceilings (gzip)
 
@@ -136,7 +143,7 @@ Russian strings also count against the 12,000 B Russian chunk cap. If the ledger
   - Make `PALETTE`, `SUN_COLOR`, `DAYLIGHT_SUN_INTENSITY_MAX` and `EXPOSURE` point at the table objects, so later cards need not edit `sky-time.ts`.
 - **Tests:** new `tests/look-table.test.ts` checks that the file imports nothing and that the old exports equal the table. `tests/look.test.ts` is about the camera and stays as it is. All existing sky tests, including the source-text check in `tests/sun-stack.test.ts`, pass **unedited**.
 - **Leaves alone:** every other reader; `SITE`, `TIME`, `BLEND`, `ARRIVAL` and the seed.
-- **Depends on:** nothing. **Side by side:** 9a, 12a.
+- **Depends on:** nothing. **Side by side:** 9a-build, 12a.
 - **Done when:** no existing test was edited and no pixel changed.
 
 ### Card 2a · Base sky colours
@@ -189,7 +196,7 @@ Russian strings also count against the 12,000 B Russian chunk cap. If the ledger
 - **Before / after:** at noon the facade loses its warm glare and falls below the sky. A low sun no longer gilds the stone. Night exposure does not move.
 - **Files:**
   1. `src/content/look.ts`, `SKY.sun` and `AIR.exposure`
-  2. `src/world/square-night.ts`, assumed home of `SUN_LOW_RGB`; confirm
+  2. `src/sky/appearance.ts` (`SUN_LOW_RGB` at line 42, not `src/world/square-night.ts`)
 - **Values:**
 
 | Export | Was | Now |
@@ -434,24 +441,36 @@ Russian strings also count against the 12,000 B Russian chunk cap. If the ledger
 
 ## 5. Chrome and word cards
 
-### Card 9a · Title face
+### Card 9a-build · Title face: build the font
 
-- **Aspect:** Old Standard TT as the display face.
-- **Before / after:** the existing wordmark changes from its current serif to Old Standard TT.
+- **Aspect:** Old Standard TT built as the display face assets.
+- **Before / after:** no visual change; the face is wired in 9a-wire.
 - **Files:**
-  1. Font script in `tools/fonts/`
-  2. `src/fonts.css`
-  3. `src/style.css`: `--font-display` and the wordmark's family only
+  1. `tools/fonts/subset.py` (worker: source fonts, charset, OFL copy, metric overrides)
+  2. `tools/fonts/subset.mjs` (entry; `pnpm fonts`), only if the entry pins outputs
 - **Assets:** pinned source font, its OFL text, and the generated WOFF2 in `public/fonts/`.
 - **Values:**
   - Regular 400 only. Target ≤ 48,000 B, hard limit **64,000 B**.
-  - `--font-display`: `"Old Standard TT", "WP Serif Fallback", Georgia, "Times New Roman", serif`.
   - Subset: full Russian alphabet including Ё and ё, Latin letters, and the characters `design-stuzha-chrome.md` requires.
+- **Tests:** `tests/fonts.test.ts`: charset, source and output hashes, licence present, size limit, four outputs, no italic or bold.
+- **Leaves alone:** WP Sans and WP Serif files and names; preloads, which are 9b; `/notes`; wordmark text and size; all CSS.
+- **Confirm first:** the licence and Cyrillic coverage from the actual source. If either fails, use the fallback in `design-stuzha-chrome.md`. No code follows an unverified licence.
+- **Depends on:** nothing. **Side by side:** 1, 12a; 9a-wire follows.
+- **Done when:** the build reproduces the same bytes and `/notes` looks the same.
+
+### Card 9a-wire · Title face: wire the face
+
+- **Aspect:** Old Standard TT as the display face in the stylesheets.
+- **Before / after:** the existing wordmark changes from its current serif to Old Standard TT.
+- **Files:**
+  1. `src/fonts.css`
+  2. `src/style.css`: `--font-display` and the wordmark's family only
+- **Values:**
+  - `--font-display`: `"Old Standard TT", "WP Serif Fallback", Georgia, "Times New Roman", serif`.
   - `src/fonts.css` grows by at most 1,000 B.
 - **Tests:** `tests/fonts.test.ts`: charset, source and output hashes, licence present, size limit, four outputs, no italic or bold.
 - **Leaves alone:** WP Sans and WP Serif files and names; preloads, which are 9b; `/notes`; wordmark text and size.
-- **Confirm first:** the licence and Cyrillic coverage from the actual source. If either fails, use the fallback in `design-stuzha-chrome.md`. No code follows an unverified licence.
-- **Depends on:** nothing. **Side by side:** 1, 12a.
+- **Depends on:** 9a-build. **Side by side:** 1, 12a.
 - **Done when:** the build reproduces the same bytes and `/notes` looks the same.
 
 ### Card 9b · Title layout
@@ -477,7 +496,7 @@ Russian strings also count against the 12,000 B Russian chunk cap. If the ledger
 - **Work:** write the `#subline` rule now. The element arrives in 12b, so it never appears unstyled on the live site.
 - **Tests:** preload checks in `tests/fonts.test.ts`; affected English and Russian layout fixtures.
 - **Leaves alone:** all text, colours, and the language control's position.
-- **Depends on:** 9a. **Side by side:** 6, 7a, 8.
+- **Depends on:** 9a-build, 9a-wire. **Side by side:** 6, 7a, 8.
 - **Done when:** no fixed control moves by more than 1 px while the font swaps.
 
 ### Card 10a · Cold ink over the scene
@@ -525,7 +544,7 @@ Russian strings also count against the 12,000 B Russian chunk cap. If the ledger
   - `#index-dialog-title` becomes visible: display face 28/34, 24/30 at ≤ 480, `margin: 0 0 12px`.
 - **Tests:** extend `tests/chrome-tokens.test.ts`; `tests/e2e/index-dialog.spec.ts`; affected layout fixtures.
 - **Leaves alone:** markup, keyboard behaviour, two-line place names (11b, 11c), row geometry.
-- **Depends on:** 9a, 10a. **Side by side:** 3a, 5c.
+- **Depends on:** 9a-wire, 10a. **Side by side:** 3a, 5c.
 - **Done when:** both surfaces pass contrast. Total CSS growth across all S1 cards must end within 12,000 B source and 2,500 B gzip; report the running sum.
 
 ### Card 11a · S1 strings
@@ -535,7 +554,7 @@ Russian strings also count against the 12,000 B Russian chunk cap. If the ledger
 - **Files:**
   1. `src/i18n/ru.ts`
   2. `src/i18n/en.ts`
-  3. Date host, only if the date form is not in the dictionaries
+  3. Date host: `src/main.ts` (`#clock-date`, line 1085), only if the date form is not in the dictionaries; formatting is in `src/i18n/format.ts` (`formatDate`, `ruCalendarLine`)
 - **Values:**
 
 | Key | Russian | English |
@@ -561,8 +580,9 @@ Russian strings also count against the 12,000 B Russian chunk cap. If the ledger
 - **Before / after:** cross a door: the card shows the invented name, with the true name beneath. The square's card adds one short line.
 - **Files:**
   1. `src/i18n/places.ts` (new, pure): place id to its name keys, and the spoken form
-  2. Card host
+  2. Card host: `src/main.ts` writes `#caption-title` (lines 275–276, 4092–4113); pure model `src/ui/captions.ts`, tested by `tests/captions.test.ts`
   3. `src/style.css`
+- **Split:** if the card text is composed in `src/ui/captions.ts`, split into `11b-model` (`src/i18n/places.ts`, `src/ui/captions.ts`) and `11b-host` (`src/main.ts`, `src/style.css`).
 - **Values:**
   - Invented name: display 28/34, .02em; 24/30 at ≤ 767.98; 22/28 at ≤ 480; 32/38 at ≥ 1600; 36/42 at ≥ 1920.
   - True name: WP Sans 400 12/18, .02em, muted, `margin-top: 4px`; 14/20 at ≥ 1600; 16/24 at ≥ 1920.
@@ -578,8 +598,9 @@ Russian strings also count against the 12,000 B Russian chunk cap. If the ledger
 - **Aspect:** how places are listed.
 - **Before / after:** each index row shows two names. The current place has a thin frost-coloured bar.
 - **Files:**
-  1. Index host
-  2. `src/style.css`
+  1. `src/ui/room-index.ts` (pure model, tested by `tests/room-index.test.ts`)
+  2. `src/ui/index-dialog.ts` fills `#index-list` (DOM wiring)
+  3. `src/style.css`
 - **Values:** invented name display 20/26; true name WP Sans 13/20, muted. Rows at least 64 px, narrow 72 px, padding 10 px 0. Every row reserves a 2 px start bar and 10 px padding; the current one is `--chrome-frost`, with its name in paper. Separators use `--chrome-separator`.
 - **Tests:** `tests/room-index.test.ts`, `tests/e2e/index-dialog.spec.ts`, layout fixtures.
 - **Leaves alone:** room order, `aria-current`, focus return, Escape, card lines (none here).
@@ -591,8 +612,9 @@ Russian strings also count against the 12,000 B Russian chunk cap. If the ledger
 - **Aspect:** names in the prompt and in spoken place announcements.
 - **Before / after:** the prompt reads `Войти · Речная лестница`; a screen reader also hears `(Иорданская лестница)`.
 - **Files:**
-  1. Prompt host
-  2. The module that writes `#scene-announcement`, only if it announces places
+  1. `src/ui/edge-prompt.ts` (pure model, tested by `tests/edge-prompt.test.ts`)
+  2. `src/main.ts` writes `#edge-prompt` (lines 295–296, 4200–4216)
+  3. The module that writes `#scene-announcement`, only if it announces places
 - **Values:** visible: verb, ` · `, invented name. Accessible name: the visible text, then the true name in brackets. Announcement: `The River Stair (Jordan Staircase)` form. Brackets and `·` are joined in code.
 - **Tests:** `tests/edge-prompt.test.ts`: visible text and accessible name for every door in both languages. Check that nothing is announced twice.
 - **Leaves alone:** `chrome.doorEnter`, `chrome.doorBack`, prompt position and timing, the card.
@@ -624,7 +646,7 @@ Russian strings also count against the 12,000 B Russian chunk cap. If the ledger
   - **If it does:** this card instead edits `ru.ts`, `en.ts` and the notes view, giving the page today's text under a new key, `chrome.notesWordmark`. The package rename then moves to 13a.
 - **Tests:** `tests/notes-view.test.ts` gets the guard. `tests/notes-model-fixture.test.ts` and both JSON fixtures pass unedited.
 - **Leaves alone:** all `notes.*`, `chrome.notesLink`, `chrome.backLink`, `chrome.descriptionNotes`, notes styles and fonts; internal names such as `ZIMNY_SOFTWARE_GL`, the seed and the WP font names.
-- **Depends on:** nothing. **Side by side:** 1, 9a.
+- **Depends on:** nothing. **Side by side:** 1, 9a-build.
 - **Done when:** `/notes` is proven independent of the wordmark.
 
 ### Card 12b · The name

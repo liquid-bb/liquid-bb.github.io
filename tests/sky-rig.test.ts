@@ -4,7 +4,8 @@
 // factory must build without any WebGL context.
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import { sampleSky } from '../src/sky/appearance';
+import { PALETTE } from '../src/content/sky-time';
+import { atmosphereForElevation, sampleSky } from '../src/sky/appearance';
 import { createSkyRig, SKY_FRAGMENT_SHADER, SKY_VERTEX_SHADER } from '../src/sky/rig';
 
 const countOccurrences = (haystack: string, needle: string): number =>
@@ -67,6 +68,7 @@ describe('sky rig factory', () => {
     expect(material.transparent).toBe(false);
     expect(material.dithering).toBe(true);
     expect(material.toneMapped).toBe(true);
+    expect(material.fog).toBe(false);
     expect(material.precision).toBe('highp');
   });
 
@@ -95,6 +97,23 @@ describe('sky rig factory', () => {
     expect(sun.x).toBe(sample.horizonSunDirection[0]);
     expect(sun.y).toBe(sample.horizonSunDirection[1]);
     expect(sun.z).toBe(sample.horizonSunDirection[2]);
+  });
+
+  it('writes uWarm from atmosphere.glowRgb: paleHorizon at white night, warmHorizon at −3°, same Color object', () => {
+    const material = rig.mesh.material as THREE.ShaderMaterial;
+    const warm = material.uniforms.uWarm?.value as THREE.Color | undefined;
+    if (warm === undefined) throw new Error('uWarm uniform missing');
+    const whiteNight = sampleSky(1782079200000); // white night, elevation −6.6°
+    rig.apply(whiteNight);
+    expect(material.uniforms.uWarm?.value).toBe(warm);
+    expect(warm.r).toBeCloseTo(PALETTE.paleHorizon[0], 9);
+    expect(warm.g).toBeCloseTo(PALETTE.paleHorizon[1], 9);
+    expect(warm.b).toBeCloseTo(PALETTE.paleHorizon[2], 9);
+    rig.apply({ ...whiteNight, atmosphere: atmosphereForElevation(-3) });
+    expect(material.uniforms.uWarm?.value).toBe(warm);
+    expect(warm.r).toBeCloseTo(PALETTE.warmHorizon[0], 9);
+    expect(warm.g).toBeCloseTo(PALETTE.warmHorizon[1], 9);
+    expect(warm.b).toBeCloseTo(PALETTE.warmHorizon[2], 9);
   });
 
   it('reconstructs the camera basis and ray extents from fov/aspect/zoom', () => {

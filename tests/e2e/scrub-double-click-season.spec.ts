@@ -5,7 +5,7 @@
 // one-second live-sampling intervals that would resample a live mode.
 import { expect, test } from '@playwright/test';
 
-const SEED = 'at=2026-11-01T09:00Z&det=1&lang=en'; // the real autumn day the owner saw
+const SEED = 'at=2026-11-01T09:00:00Z&det=1&lang=en'; // the real autumn day the owner saw
 const SETTLE_TIMEOUT_MS = 45_000; // the sibling-spec law: slow boots never gate on the default
 
 test('a double click commits the hour once more, never the reset', async ({ page }) => {

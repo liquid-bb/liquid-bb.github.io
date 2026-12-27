@@ -533,7 +533,8 @@ describe('patchGroundSnowSlot', () => {
     // tilt's calibration + the uSnow = 0 exact-identity select), the paving @4.
     // AMENDED (the ground-bearing head): the snow slot is @7 — the bearing chunk splices
     // after the snow body (the contact shade + the one-sided warmth, uNight-gated).
-    expect(material.customProgramCacheKey?.()).toBe('Ground/snow-slot@7|Ground/paving-slot@4');
+    // Card 7b bumps to @8: the warm bounce gets its own uGroundWarm uniform.
+    expect(material.customProgramCacheKey?.()).toBe('Ground/snow-slot@8|Ground/paving-slot@4');
   });
 
   it('throws when an anchor is missing', () => {
@@ -562,6 +563,8 @@ describe('patchGroundSnowSlot', () => {
     const shader = makeShader(vertexWithAnchors, fragmentWithAnchors);
     material.onBeforeCompile?.(shader);
     expect(shader.uniforms.uNight).toBe(GROUND_SNOW_UNIFORMS.uNight);
+    expect(shader.uniforms.uGroundWarm).toBe(GROUND_SNOW_UNIFORMS.uGroundWarm);
+    expect(GROUND_SNOW_UNIFORMS.uGroundWarm.value).toBe(0);
     // The bearing chunk composes AFTER the snow body in the SAME hook (the resolved surface
     // response is in diffuseColor.rgb by then) — one hook, one material, no draw.
     const composed = shader.fragmentShader as string;
@@ -572,6 +575,7 @@ describe('patchGroundSnowSlot', () => {
     expect(snowEnd).toBeGreaterThan(-1);
     expect(bearingStart).toBeGreaterThan(snowEnd);
     expect(shader.fragmentShader).toContain('uniform float uNight;');
+    expect(shader.fragmentShader).toContain('uniform float uGroundWarm;');
     expect(shader.fragmentShader).toContain('gbSstep');
   });
 });
@@ -623,7 +627,7 @@ describe('the ground bearing (the ground-bearing head)', () => {
       'diffuseColor.rgb *= mix( 1.0, gbShade, uNight );',
     );
     expect(GROUND_BEARING_FRAGMENT_BODY).toContain(
-      'diffuseColor.rgb += uNight * 0.35 * vec3( 1.0, 0.9, 0.8 ) * gbWarmth * diffuseColor.rgb;',
+      'diffuseColor.rgb += uGroundWarm * 0.35 * vec3( 1.0, 0.9, 0.8 ) * gbWarmth * diffuseColor.rgb;',
     );
     // Spatial limits: the TRUE square footprint relative to the column axis, the bypass
     // neighbourhood, the seam distances and the corner feather — the law's baked literals.

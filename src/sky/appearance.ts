@@ -1,6 +1,7 @@
 // Sky appearance — design-sky-time.md §7: palette, elevation shaping, and the
 // sun-direction vectors the shader consumes. Pure; no three.js objects.
 
+import { type Rgb3, SKY } from '../content/look';
 import { PALETTE } from '../content/sky-time';
 import { clamp01, mixRgb, RAD, smootherstep } from './easing';
 import { exposureForElevation } from './exposure';
@@ -17,6 +18,7 @@ export type LinearRgb = readonly [number, number, number];
 export type Atmosphere = Readonly<{
   zenithRgb: LinearRgb;
   horizonRgb: LinearRgb;
+  glowRgb: LinearRgb;
   glowStrength: number;
   sunIntensity: number;
 }>;
@@ -39,10 +41,12 @@ export type SkySample = Readonly<{
 // ramp: h 6.6° → 0.12, 16° → 0.75, ≥ 25° exactly 1 (spring/summer bit-identical by
 // construction), ≤ 0° exactly 0. The consumer (main.ts) lerps SUN_WARM toward SUN_LOW by
 // 1 − lowSunMix(h) before the day blend; this module stays pure (three-free, DOM-free).
-export const SUN_LOW_RGB = [1.12, 0.72, 0.4] as const; // linear ≈ 3200 K, Y ≈ 0.78 of neutral
+export const SUN_LOW_RGB: Rgb3 = SKY.sun.lowColor;
 export const SUN_LOW_RAMP_DEG = 25;
 export const lowSunMix = (elevationDeg: number): number =>
   smootherstep(clamp01(elevationDeg / SUN_LOW_RAMP_DEG));
+export const emberWeight = (elevationDeg: number): number =>
+  smootherstep(clamp01((elevationDeg + SKY.ember.offsetDeg) / SKY.ember.spanDeg));
 
 export function atmosphereForElevation(elevationDeg: number): Atmosphere {
   if (!Number.isFinite(elevationDeg)) throw new RangeError('elevation must be finite');
@@ -57,11 +61,11 @@ export function atmosphereForElevation(elevationDeg: number): Atmosphere {
     twilightT,
   );
 
-  // H = mix(2·N, mix(0.35·Hd, Hd, D), T)
+  // H = mix(nightHorizonFactor·N, mix(0.35·Hd, Hd, D), T)
   const nightFloor: [number, number, number] = [
-    2 * PALETTE.night[0],
-    2 * PALETTE.night[1],
-    2 * PALETTE.night[2],
+    SKY.nightHorizonFactor * PALETTE.night[0],
+    SKY.nightHorizonFactor * PALETTE.night[1],
+    SKY.nightHorizonFactor * PALETTE.night[2],
   ];
   const dayHorizonPair = mixRgb(
     [0.35 * PALETTE.dayHorizon[0], 0.35 * PALETTE.dayHorizon[1], 0.35 * PALETTE.dayHorizon[2]],
@@ -73,6 +77,7 @@ export function atmosphereForElevation(elevationDeg: number): Atmosphere {
   return {
     zenithRgb,
     horizonRgb,
+    glowRgb: mixRgb(PALETTE.paleHorizon, PALETTE.warmHorizon, emberWeight(elevationDeg)),
     glowStrength: twilightT * (1 - dayD),
     sunIntensity: sunLightIntensity(elevationDeg),
   };

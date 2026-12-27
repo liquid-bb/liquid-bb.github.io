@@ -51,7 +51,7 @@ export const PAVING_BAND_WIDTH_M = 0.6;
 export const PAVING_BAND_TONE: Vec3 = [3.6, 3.5, 3.3];
 export const PAVING_SURROUND_TONE = 0.8;
 export const PAVING_EDGE_SOFT_M = 0.6;
-export const GROUND_PLANE_SIZE_M = 2000;
+export const GROUND_PLANE_SIZE_M = 3000;
 export const SQUARE_FOOTPRINT = { xMin: -110, xMax: 110, zMin: 92, zMax: 330 } satisfies Record<
   'xMin' | 'xMax' | 'zMin' | 'zMax',
   number

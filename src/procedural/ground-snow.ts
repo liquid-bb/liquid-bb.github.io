@@ -56,20 +56,22 @@ export type GroundSnowUniforms = Readonly<{
   uSnow: { value: number };
   /** sq-arch-day B3: E(h), the §8 day weight — the day-class blend factor, 0 at night. */
   uDay: { value: number };
-  /** The ground bearing's one shared night drive (the ground-bearing head): the same
-   * wNight the column's throw rides, written once per epoch; exactly 0 by day. */
+  /** The ground bearing's cool contact shade drive, written once per epoch; 0 by day. */
   uNight: { value: number };
+  /** The ground bearing's warm bounce drive (wNight × GROUND_WARM_SHARE); 0 with no source. */
+  uGroundWarm: { value: number };
   uDriftMin: { value: number };
   uOctaveA: { value: readonly [number, number] };
   uOctaveB: { value: readonly [number, number] };
   uMacro: { value: readonly [number, number] };
 }>;
 
-/** The uniforms the host writes per epoch (uSnow + uDay + uNight) and the static octave pairs. */
+/** The uniforms the host writes per epoch (uSnow + uDay + uNight + uGroundWarm) and the static octave pairs. */
 export const GROUND_SNOW_UNIFORMS: GroundSnowUniforms = {
   uSnow: { value: 0 },
   uDay: { value: 0 },
   uNight: { value: 0 },
+  uGroundWarm: { value: 0 },
   uDriftMin: { value: GROUND_DRIFT_MIN },
   uOctaveA: { value: [GROUND_DRIFT_OCTAVES.a.scaleM, GROUND_DRIFT_OCTAVES.a.amp] },
   uOctaveB: { value: [GROUND_DRIFT_OCTAVES.b.scaleM, GROUND_DRIFT_OCTAVES.b.amp] },
@@ -87,7 +89,8 @@ export const GROUND_SNOW_UNIFORMS: GroundSnowUniforms = {
 // The ground-bearing head bumps to @7: the bearing chunk splices after the snow body (the
 // cool contact shade + the one-sided reflected warmth, uNight-gated) — the emitted body
 // changed again.
-const GROUND_SNOW_CACHE_KEY = 'Ground/snow-slot@7';
+// Card 7b bumps to @8: the warm bounce gets its own uGroundWarm uniform (sourceless warmth off).
+const GROUND_SNOW_CACHE_KEY = 'Ground/snow-slot@8';
 
 const glslFloat = (x: number): string => (Number.isInteger(x) ? `${x}.0` : `${x}`);
 
@@ -179,7 +182,7 @@ float gbWarmth = gbSstep( gbSouth / ${glslFloat(GB.warmthRiseM)} )
 * gbSstep( ( ${glslFloat(GB.warmthReachM)} - gbSouth ) / ${glslFloat(GB.warmthReachM - GB.warmthRiseM)} )
 * ( 1.0 - gbSstep( ( gbAbsX - ${glslFloat(GB_HALF)} ) / ${glslFloat(GB.cornerFeatherM)} ) );
 diffuseColor.rgb *= mix( 1.0, gbShade, uNight );
-diffuseColor.rgb += uNight * ${glslFloat(GB.warmthGain)} * vec3( ${GB_TINT.map(glslFloat).join(', ')} ) * gbWarmth * diffuseColor.rgb;
+diffuseColor.rgb += uGroundWarm * ${glslFloat(GB.warmthGain)} * vec3( ${GB_TINT.map(glslFloat).join(', ')} ) * gbWarmth * diffuseColor.rgb;
 }
 }
 }`;
@@ -196,6 +199,7 @@ const FRAGMENT_COMMON = `#include <common>
 uniform float uSnow;
 uniform float uDay;
 uniform float uNight;
+uniform float uGroundWarm;
 uniform float uDriftMin;
 uniform vec2 uOctaveA;
 uniform vec2 uOctaveB;
@@ -212,6 +216,7 @@ export function patchGroundSnowSlot(
     shader.uniforms.uSnow = uniforms.uSnow;
     shader.uniforms.uDay = uniforms.uDay;
     shader.uniforms.uNight = uniforms.uNight;
+    shader.uniforms.uGroundWarm = uniforms.uGroundWarm;
     shader.uniforms.uDriftMin = uniforms.uDriftMin;
     shader.uniforms.uOctaveA = uniforms.uOctaveA;
     shader.uniforms.uOctaveB = uniforms.uOctaveB;
