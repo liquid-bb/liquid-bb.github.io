@@ -7,8 +7,8 @@
 //
 // Caps (bytes, canonical UTF-8 with line ends): AGENTS.md 5,000 · docs/STATE.md 10,000 ·
 // docs/relay.md 9,000 · docs/ops.md 6,000 · docs/budget-ledger.md 12,000 · README.md 5,000 ·
-// ROADMAP.md 8,000 · docs/charter.md 4,000 · docs/architecture.md 12,000 whole (the head
-// before the first H2 ≤ 1,000; each H2 section ≤ 6,000) · the ten docs/design-*.md files
+// ROADMAP.md 20,000 · docs/charter.md 10,000 · docs/architecture.md 32,000 whole (the head
+// before the first H2 ≤ 1,000; each H2 section ≤ 8,000; fork caps per DEC-088) · the ten docs/design-*.md files
 // (the head ≤ 1,000; each H2 section ≤ 6,000) · a docs/briefs/ROUNDS.md row with the head
 // ≤ 1,000 · a docs/decisions.md entry ≤ 1,500 (the head ≤ 1,000) · docs/parking-lot.md lookup
 // windows ≤ 4,000 B per item (the heading/bullet anchors; the file total uncapped as adopted) · the start pack = AGENTS.md +
@@ -31,12 +31,13 @@ const CAPS = {
   'docs/ops.md': 6_000,
   'docs/budget-ledger.md': 12_000,
   'README.md': 5_000,
-  'ROADMAP.md': 8_000,
-  'docs/charter.md': 4_000,
+  'ROADMAP.md': 20_000,
+  'docs/charter.md': 10_000,
 };
 const DESIGN_HEAD_CAP = 1_000;
 const DESIGN_SECTION_CAP = 6_000;
-const ARCHITECTURE_CAP = 12_000;
+const ARCHITECTURE_CAP = 32_000;
+const ARCHITECTURE_H2_CAP = 8_000;
 const ROUNDS_HEAD_CAP = 1_000;
 const ROUNDS_ROW_CAP = 1_000;
 const DEC_HEAD_CAP = 1_000;
@@ -103,9 +104,9 @@ for (const rel of designFiles) {
   for (let k = 0; k < h2s.length; k++) {
     const end = k + 1 < h2s.length ? h2s[k + 1].i : lines.length;
     const secSize = lines.slice(h2s[k].i, end).join('\n').length;
-    if (secSize > 6_000)
+    if (secSize > ARCHITECTURE_H2_CAP)
       failures.push(
-        `docs/architecture.md: the H2 «${h2s[k].l.slice(3, 56)}» subtree ${secSize} B over 6,000`,
+        `docs/architecture.md: the H2 «${h2s[k].l.slice(3, 56)}» subtree ${secSize} B over ${ARCHITECTURE_H2_CAP.toLocaleString('en-US')}`,
       );
   }
 }

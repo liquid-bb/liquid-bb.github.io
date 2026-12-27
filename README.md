@@ -1,43 +1,53 @@
-# Winter Palace in the browser
+# Стужа / Stuzha
 
-A stylized 3D recreation of the Winter Palace, Saint Petersburg, for the web. You walk into a 215-metre Baroque facade and the palace is lit by the real Saint Petersburg sky at the moment the page opens - white nights in June, a six-hour day in December.
+дворец, который зима оставила себе · the palace winter kept
 
-Status: **v1 · Phase 3 · The Gallery — shipped 2026-10-27** (Phase 0 · Mass & Sky, Phase 1 · The Facade, Phase 2 · The Staircase and Phase 2b · Night Windows shipped before it). Plan: [ROADMAP.md](ROADMAP.md). Every phase ends at a public URL.
+**STUZHA** (*стужа*, Russian for bitter cold) is an original dark-fantasy world built from a 3D browser model of the Winter Palace, Saint Petersburg: winter entered the palace and stayed, and the river climbed the stairs and froze there.
 
-**v1.** Зимний дворец: первый полный маршрут — Дворцовая площадь → галерея Растрелли → Иорданская лестница → Военная галерея 1812 года. | Winter Palace v1: the first complete route — Palace Square → the Rastrelli Gallery → the Jordan Staircase → the Military Gallery of 1812.
+- **Live today:** [https://liquid-bb.github.io/](https://liquid-bb.github.io/) · spec notes: [/notes.html](https://liquid-bb.github.io/notes.html)
+- **Status:** **Phase S0 · Threshold — in progress (docs only).** The live URL still shows the inherited bright Winter Palace (Palace Square → Rastrelli Gallery → Jordan Staircase → Military Gallery of 1812, lit by the Saint Petersburg clock). No dark visuals, ice, or STUZHA lighting have shipped yet; **S1 · The Square** is the first visible milestone next.
 
-## What this is
+## Plan
 
-- **Scale** - a repetitive classical facade generated from a typed grammar and instanced, so the palace's defining quality costs almost nothing to download.
-- **Light** - a sun/sky model driven by the real clock at 59.9°N; interiors lit by blended baked states, not by UI sliders.
-- **Composition** - a "museum visitor" camera on rails with free look, so every frame is a composed frame and modelling is bounded by what the camera can see.
-- **Engineering in the open** - budgets enforced by CI, ADRs, deterministic golden-frame tests, deep-linkable state, an in-app "how it's built" page ([/notes](https://hermitage-3d.pages.dev/notes) - the facade spec viewer).
+Full phases, exit criteria and definition of done live in [ROADMAP.md](ROADMAP.md). Each phase closes at the live URL. Active scene today: the square plus `rastrelli-gallery`, `jordan` and `military-gallery` (`st-george` stays on disk until S6; lifetime cap ≤ 7 rooms).
 
-Four principles every decision serves:
+- **S0 Threshold** *(in progress)* — true project docs and live GitHub Pages URL.
+- **S1 The Square** *(next)* — first visible dark-palace pass on Palace Square.
+- **S2 Ice** — frozen spires, ribs, fringes and crown.
+- **S3 The Gallery** — Rastrelli Gallery: cold, dark, dead sconces, first warm lampada.
+- **S4 The River Stair** — frozen river cascade on the Jordan Staircase.
+- **S5 The Rimed Faces** — rime over the Military Gallery of 1812.
+- **S6 The Empty Throne** — St George's Hall returns from disk behind closed doors as the fourth room destination.
+- **S7 Reach** — phone tour, keyboard tour, accessibility and load.
 
-1. **The room is the unit of planning, budgeting and shipping.** Each phase ends with a room (or facade) a visitor can experience at a public URL.
-2. **Procedural where the architecture repeats; handmade only where the camera gets close.**
-3. **Light is the feature; UI is nearly absent.**
-4. **The least machinery a senior reviewer would still respect.**
+## How it is built
+
+- **Procedural scale** — typed-grammar facade, instanced for a small download; handmade detail only near the camera.
+- **Composed camera** — visitor camera on rails with free look; geometry is bounded to the frame and UI stays nearly absent.
+- **CI-enforced budgets** — gzip bundle, draw calls ≤ 250, triangles ≤ 1.0 M, smoke checks and local golden frames; GitHub Actions runs `checks` (with `e2e` alongside) and deploys `main` to GitHub Pages.
+
+**Stack:** vanilla three.js (WebGL2) · TypeScript strict · Vite · pnpm · Blender (scripted, headless) → glTF / Meshopt / KTX2 · Vitest · Playwright · Biome · GitHub Actions → GitHub Pages
 
 ## Development
 
-- `pnpm validate` - typecheck, Biome lint, Vitest unit tests, production build and the gzip bundle budget. This is exactly what the CI `checks` job runs.
-- `pnpm exec playwright install chromium` - once per machine; downloads the browser the e2e tests drive. On macOS 13 hosts the download needs an override, because recent Chrome-for-Testing builds no longer declare a macOS 13 slot (the binary itself runs on macOS 12+): `PLAYWRIGHT_HOST_PLATFORM_OVERRIDE=mac14 pnpm exec playwright install chromium`.
-- `pnpm e2e` - Playwright end-to-end tests against a fresh production build served by `vite preview` on 127.0.0.1:4173. Two projects:
-  - `chromium` - smoke: deterministic T1/T0 boots, HUD budget assertions from the `#hud` data-* contract (draw calls ≤ 250, triangles ≤ 1.0 M), clean console. CI runs only this project, on software GL.
-  - `golden` - pixel goldens of the `#scene` canvas in deterministic mode (noon, white night). Baselines are rendered on the dev machine's GPU, are platform-specific and are committed under `tests/e2e/golden.spec.ts-snapshots/`; CI never runs them. Refresh after an intentional visual change with `pnpm e2e --project=golden --update-snapshots`.
+- `pnpm validate` — typecheck, Biome lint, Vitest, production build and gzip budget (CI `checks` job).
+- `pnpm exec playwright install chromium` — once per machine (on macOS 13: `PLAYWRIGHT_HOST_PLATFORM_OVERRIDE=mac14 pnpm exec playwright install chromium`).
+- `pnpm e2e` — Playwright against `vite preview` on `127.0.0.1:4173`:
+  - `chromium` — smoke boots, `#hud` data-* budgets (draw calls ≤ 250, triangles ≤ 1.0 M), clean console (CI software GL).
+  - `golden` — local GPU snapshots in `tests/e2e/golden.spec.ts-snapshots/` (not run in CI); update with `pnpm e2e --project=golden --update-snapshots`.
 
 ## Documentation
 
-- [ROADMAP.md](ROADMAP.md) - phases, exit criteria, definition of done
-- [docs/architecture.md](docs/architecture.md) - runtime, streaming, camera, lighting, budgets
-- [docs/decisions.md](docs/decisions.md) - decisions with rejected alternatives, resolved owner inputs
-- [docs/charter.md](docs/charter.md) - non-goals, risks, parking lot
-- [docs/artistic-license.md](docs/artistic-license.md) - declared deviations from the real palace
-- [ATTRIBUTIONS.md](ATTRIBUTIONS.md) - every source, one line each
-- [docs/briefs/ROUNDS.md](docs/briefs/ROUNDS.md) - design relay log
+- [ROADMAP.md](ROADMAP.md) — S0–S7 phases, exit criteria, definition of done
+- [docs/STATE.md](docs/STATE.md) — current state
+- [docs/INHERITED.md](docs/INHERITED.md) — inherited upstream pieces and migration status
+- [docs/design-stuzha-words.md](docs/design-stuzha-words.md) — title, place names, voice (one of seven `docs/design-stuzha-*.md` look docs)
+- [docs/architecture.md](docs/architecture.md) — runtime, streaming, camera, lighting, budgets
+- [docs/decisions.md](docs/decisions.md) — settled decisions and rejected alternatives
+- [docs/charter.md](docs/charter.md) — non-goals, risks, parking lot
+- [docs/artistic-license.md](docs/artistic-license.md) — declared deviations and fork fiction declaration
+- [ATTRIBUTIONS.md](ATTRIBUTIONS.md) — every source, one line each
 
-## Stack
+## Origin, credits and license
 
-vanilla three.js (WebGL2) · TypeScript strict · Vite · pnpm · Blender (scripted, headless) → glTF / Meshopt / KTX2 · Vitest · Playwright · Biome · GitHub Actions → Cloudflare Pages
+One-way fork of `vasyapym/hermitage-3d` (no scheduled merges). Every inherited attribution stays in [ATTRIBUTIONS.md](ATTRIBUTIONS.md); declared deviations from the real Winter Palace and the fork fiction declaration live in [docs/artistic-license.md](docs/artistic-license.md). STUZHA shares a genre and mood with *Dark Souls* (FromSoftware / Bandai Namco) as an inspiration; there is no affiliation and no material from it is used or planned. There is no `LICENSE` file in this repository, and no licence is granted or invented here.

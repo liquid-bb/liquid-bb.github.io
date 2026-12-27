@@ -2,6 +2,12 @@
 
 Rule: every source gets exactly one line here. No line, no use.
 
+## This fork
+
+- Upstream: `vasyapym/hermitage-3d`, the project this repository is forked from and the origin of the palace it builds on; the attributions inherited from it stay in the sections below: https://github.com/vasyapym/hermitage-3d
+- Inspiration: STUZHA («Стужа») shares a genre and a mood with *Dark Souls*; it is not affiliated with the game, its developer or its publisher, and uses no material from it.
+- Licence status: this repository has no `LICENSE` file. Licence notes in the entries below describe the individual sources they are attached to.
+
 ## Typefaces
 
 - IBM Plex Sans (Regular 400, Medium 500), © 2018 IBM Corp., SIL Open Font License 1.1 (Reserved Font Name "Plex") — self-hosted subsets under public/fonts/ renamed to the project-local families (license: public/fonts/OFL.txt): https://github.com/IBM/plex
